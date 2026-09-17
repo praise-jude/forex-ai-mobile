@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
@@ -73,6 +73,37 @@ function PositionRow({
     isFocused
   );
   const runningLong = isRunningLongForALoss(position, durationStats);
+  const [closing, setClosing] = useState(false);
+
+  // Real operator request: bank a winning trade's profit right now rather than wait for
+  // its take-profit to be hit (or reverse first) -- a genuine early-exit decision, not
+  // an emergency stop, so this is deliberately separate from EmergencyStopControl.tsx's
+  // "close ALL positions" panic button. Confirmed the same way that one is, since this
+  // is equally irreversible once sent. Mirrors forex-ai's own PositionsPanel.tsx.
+  async function closeThisPosition() {
+    setClosing(true);
+    try {
+      await api.post(`/api/positions/${encodeURIComponent(position.id)}/close`);
+      // No local state mutation on success -- PositionsList's own 1s poll picks up the
+      // real closed state within a second, the same source of truth every other field
+      // on this row already reads from.
+    } catch (err) {
+      Alert.alert("Couldn't close position", err instanceof Error ? err.message : "Network error — try again");
+    } finally {
+      setClosing(false);
+    }
+  }
+
+  function confirmClose() {
+    Alert.alert(
+      `Close this ${position.pair} ${isLong ? "long" : "short"} now?`,
+      `Current P/L: ${inProfit ? "+" : ""}${position.profit.toFixed(2)}. This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Close now", style: "destructive", onPress: () => void closeThisPosition() },
+      ]
+    );
+  }
   // Whichever side is actually relevant right now -- a losing position wants the
   // typical time-to-stop window, a winning one wants time-to-target instead. See
   // forex-ai's own PositionsPanel.tsx for the same reasoning.
@@ -97,6 +128,11 @@ function PositionRow({
         <Text style={styles.meta}>
           {formatPrice(position.pair, position.openPrice)} → {formatPrice(position.pair, position.currentPrice)}
         </Text>
+      </View>
+      <View style={styles.closeRow}>
+        <Pressable disabled={closing} onPress={confirmClose} style={[styles.closeButton, closing && styles.disabled]}>
+          <Text style={styles.closeButtonText}>{closing ? "Closing…" : "Close now"}</Text>
+        </Pressable>
       </View>
       {/* Only for a trade this app itself placed -- openedAt is undefined for a position
           opened directly on the broker outside the app, and there's no real "when" to
@@ -245,4 +281,15 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   weakenedText: { fontSize: 10.5, lineHeight: 14, color: DashboardColors.amber },
+  closeRow: { marginTop: 6, alignItems: "flex-end" },
+  closeButton: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surfaceAlt,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  closeButtonText: { fontSize: 10.5, fontWeight: "700", color: DashboardColors.textPrimary },
+  disabled: { opacity: 0.6 },
 });
