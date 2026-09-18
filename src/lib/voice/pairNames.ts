@@ -13,16 +13,13 @@ export const PAIR_SPOKEN_NAMES: Record<Pair, string> = {
   "XAU/USD": "Gold against the US Dollar",
   "XAG/USD": "Silver against the US Dollar",
   USOIL: "US Crude Oil",
-  UKOIL: "UK Brent Oil",
   "BTC/USD": "Bitcoin against the US Dollar, B T C U S D",
   "USD/CHF": "US Dollar against the Swiss Franc, U S D C H F",
   "NZD/USD": "New Zealand Dollar against the US Dollar, N Z D U S D",
   "EUR/JPY": "Euro against the Japanese Yen, E U R J P Y",
   "AUD/JPY": "Australian Dollar against the Japanese Yen, A U D J P Y",
   "ETH/USD": "Ethereum against the US Dollar, E T H U S D",
-  NFLX: "Netflix",
-  MSFT: "Microsoft",
-  SPCX: "SpaceX",
+  VOL75: "Volatility 75 Index",
 };
 
 /** Ticker form used in the spoken confirmation phrase, e.g. "BTC/USD" -> "BTCUSD". */
@@ -39,7 +36,6 @@ const PAIR_ALIASES: [pair: Pair, aliases: string[]][] = [
   ["BTC/USD", ["bitcoin", "btc", "btcusd", "btc usd"]],
   ["ETH/USD", ["ethereum", "eth", "ethusd", "eth usd"]],
   ["USOIL", ["us oil", "crude oil", "wti", "usoil", "crude"]],
-  ["UKOIL", ["uk oil", "brent oil", "brent", "ukoil"]],
   ["EUR/USD", ["eur usd", "eurusd", "euro dollar", "euro us dollar", "euro"]],
   ["GBP/USD", ["gbp usd", "gbpusd", "pound dollar", "cable", "sterling"]],
   ["USD/JPY", ["usd jpy", "usdjpy", "dollar yen", "yen"]],
@@ -56,9 +52,7 @@ const PAIR_ALIASES: [pair: Pair, aliases: string[]][] = [
   // Same reasoning as EUR/JPY -- "aussie" and "yen" are already claimed by AUD/USD and
   // USD/JPY above, so this needs its own more specific phrasing.
   ["AUD/JPY", ["aud jpy", "audjpy", "aussie yen"]],
-  ["NFLX", ["netflix", "nflx"]],
-  ["MSFT", ["microsoft", "msft"]],
-  ["SPCX", ["spacex", "spcx", "space exploration"]],
+  ["VOL75", ["volatility 75", "vol 75", "vol75", "v 75", "volatility index"]],
 ];
 
 /** Finds the first pair whose alias appears in the (already-lowercased) transcript. */

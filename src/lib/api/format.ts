@@ -12,16 +12,13 @@ const DECIMALS: Record<Pair, number> = {
   "XAU/USD": 3,
   "XAG/USD": 3,
   USOIL: 3,
-  UKOIL: 3,
   "BTC/USD": 2,
   "USD/CHF": 5,
   "NZD/USD": 5,
   "EUR/JPY": 3,
   "AUD/JPY": 3,
   "ETH/USD": 2,
-  NFLX: 2,
-  MSFT: 2,
-  SPCX: 2,
+  VOL75: 2,
 };
 
 export function decimals(pair: Pair): number {

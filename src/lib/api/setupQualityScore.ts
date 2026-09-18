@@ -16,7 +16,7 @@ const TREND_REGIME_MISMATCH_PENALTY = 2;
 
 // Oil trades through Asia and the full US session (see forex-ai's symbols.ts) -- treated
 // the same as the London/New York killzone for the session sub-score below.
-const COMMODITY_PAIRS = new Set(["USOIL", "UKOIL"]);
+const COMMODITY_PAIRS = new Set(["USOIL"]);
 
 export interface SetupQualityBreakdown {
   smc: number; // 0-30

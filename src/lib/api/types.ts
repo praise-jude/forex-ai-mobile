@@ -13,16 +13,13 @@ export type Pair =
   | "XAU/USD"
   | "XAG/USD"
   | "USOIL"
-  | "UKOIL"
   | "BTC/USD"
   | "USD/CHF"
   | "NZD/USD"
   | "EUR/JPY"
   | "AUD/JPY"
   | "ETH/USD"
-  | "NFLX"
-  | "MSFT"
-  | "SPCX";
+  | "VOL75";
 
 // Mirrors forex-ai/lib/market/types.ts's own PAIRS -- widened 9->13 then reverted back
 // to 9 the same night (2026-08-28) after the 13-pair deploy caused a sustained live
@@ -53,7 +50,13 @@ export type Pair =
 // events, given the above history of repeated reverts at higher pair counts. Same
 // failure mode as every prior drift if this list isn't kept in sync: a mobile-built
 // signal for a pair the web backend doesn't recognize gets rejected 400.
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD"];
+//
+// UKOIL/NFLX/MSFT/SPCX dropped and VOL75 added on 2026-09-18, mirroring the web app's
+// own PAIRS (UKOIL/NFLX/MSFT/SPCX removed 2026-09-17 commit 429d556; VOL75 activated
+// live 2026-09-17 commit 1de3cd0). This mirror had drifted for about a day -- VOL75 was
+// unselectable in this app's manual-trade/analyze/backtest UIs the whole time, same
+// failure mode as every prior drift documented above.
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75"];
 
 export interface Candle {
   time: number;
