@@ -22,6 +22,11 @@ import { SignalWeakeningMonitor } from "./SignalWeakeningMonitor";
  * nothing here can itself place an order (see pairAnalysisJob.ts's own Auto Pilot
  * boundary doc comment).
  */
+// Mirrors forex-ai's web OnDemandSignalWidget.tsx / app/api/signals/evaluate/publish/
+// route.ts's own MIN_CONFIDENCE_TO_PLACE -- the server is what actually enforces this,
+// this is purely so the UI matches instead of offering a button the server would reject.
+const MIN_CONFIDENCE_TO_PLACE = 70;
+
 export function OnDemandSignalCheck() {
   const api = useApi();
   const { serverUrl, authHeader } = useSettings();
@@ -76,7 +81,10 @@ export function OnDemandSignalCheck() {
   }
 
   const qualified = result ? qualifyingSignal(result) : null;
-  const canPlaceTrade = qualified !== null && !invalidated && !placeResult;
+  // Operator request (2026-09-19): only a qualifying setup at 70%+ confidence should be
+  // placeable from "Check a pair" -- see MIN_CONFIDENCE_TO_PLACE above.
+  const lowConfidence = qualified !== null && qualified.confidence < MIN_CONFIDENCE_TO_PLACE;
+  const canPlaceTrade = qualified !== null && !lowConfidence && !invalidated && !placeResult;
 
   return (
     <View style={styles.card}>
@@ -146,6 +154,15 @@ export function OnDemandSignalCheck() {
         </View>
       )}
 
+      {lowConfidence && qualified && (
+        <View style={styles.lowConfidenceBanner}>
+          <Text style={styles.lowConfidenceText}>
+            Blocked: this setup scored {qualified.confidence.toFixed(0)}% confidence, below the {MIN_CONFIDENCE_TO_PLACE}% floor for
+            placing a trade this way.
+          </Text>
+        </View>
+      )}
+
       {canPlaceTrade && (
         <View style={styles.placeRow}>
           <View style={styles.riskField}>
@@ -210,6 +227,16 @@ const styles = StyleSheet.create({
   analyzeButtonText: { fontSize: 12, fontWeight: "700", color: DashboardColors.sky },
   errorTitle: { fontSize: 13, fontWeight: "800", color: DashboardColors.rose },
   errorText: { fontSize: 12, fontWeight: "600", color: DashboardColors.amber },
+  lowConfidenceBanner: {
+    marginTop: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: DashboardColors.amberBg,
+    backgroundColor: DashboardColors.amberBg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  lowConfidenceText: { fontSize: 12, fontWeight: "600", color: DashboardColors.amber },
   result: { marginTop: 2 },
   placeRow: {
     flexDirection: "row",
