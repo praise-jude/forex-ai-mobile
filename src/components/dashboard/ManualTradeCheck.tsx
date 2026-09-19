@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { PAIRS, type EngineModeResponse, type ExecuteResponse, type MarketRegime, type Pair, type PerformanceStats, type Signal } from "@/lib/api/types";
+import {
+  PAIRS,
+  type EngineModeResponse,
+  type ExecuteResponse,
+  type JournalEntry,
+  type MarketRegime,
+  type Pair,
+  type PerformanceStats,
+  type Signal,
+} from "@/lib/api/types";
 import { ApiError, useApi } from "@/lib/api/client";
 import { useSettings } from "@/lib/api/SettingsContext";
 import { executeSignalRequest } from "@/lib/api/executionClient";
@@ -18,9 +27,47 @@ interface SuggestResponse {
   entry?: number;
   regime?: MarketRegime;
   confidence?: number | null;
+  suggestionSource?: "structure" | "atr";
   stopLoss?: number;
   takeProfit?: number;
   error?: string;
+}
+
+interface ManualPairStat {
+  pair: Pair;
+  count: number;
+  winRate: number;
+  averageR: number | null;
+}
+
+interface ManualPerformance {
+  overall: { count: number; winRate: number; averageR: number | null };
+  byPair: ManualPairStat[];
+}
+
+/** Mirrors forex-ai web's own summarizeManualPerformance exactly -- real win rate/R for
+ * the operator's OWN manual trades, broken down by pair, built from the same raw
+ * journal entries the rest of the dashboard already fetches. */
+function summarizeManualPerformance(entries: JournalEntry[]): ManualPerformance {
+  const manual = entries.filter((e) => e.context?.source === "manual");
+  const byPairMap = new Map<Pair, JournalEntry[]>();
+  for (const e of manual) {
+    const bucket = byPairMap.get(e.pair);
+    if (bucket) bucket.push(e);
+    else byPairMap.set(e.pair, [e]);
+  }
+  const statsFor = (group: JournalEntry[]): { count: number; winRate: number; averageR: number | null } => {
+    const count = group.length;
+    const wins = group.filter((e) => e.profit > 0).length;
+    const winRate = count === 0 ? 0 : (wins / count) * 100;
+    const rValues = group.map((e) => e.rMultiple).filter((r): r is number => r !== null);
+    const averageR = rValues.length === 0 ? null : rValues.reduce((sum, r) => sum + r, 0) / rValues.length;
+    return { count, winRate, averageR };
+  };
+  const byPair = [...byPairMap.entries()]
+    .map(([p, group]) => ({ pair: p, ...statsFor(group) }))
+    .sort((a, b) => b.count - a.count);
+  return { overall: statsFor(manual), byPair };
 }
 
 // Mirrors forex-ai web's own MIN_CONFIDENCE_TO_PLACE_MANUAL / the server-side floor in
@@ -120,12 +167,18 @@ export function ManualTradeCheck() {
   const [placeResult, setPlaceResult] = useState<ExecuteResponse | null>(null);
   const [regime, setRegime] = useState<MarketRegime | undefined>(undefined);
   const [confidence, setConfidence] = useState<number | null>(null);
+  const [suggestionSource, setSuggestionSource] = useState<"structure" | "atr" | null>(null);
   const [rangePerformance, setRangePerformance] = useState<PerformanceStats | null>(null);
+  const [manualPerformance, setManualPerformance] = useState<ManualPerformance | null>(null);
+  const [defaultRiskPct, setDefaultRiskPct] = useState<number | null>(null);
 
   useEffect(() => {
     api
       .get<EngineModeResponse>("/api/engine-mode")
-      .then((body) => setRiskPct(body.riskPerTradePct))
+      .then((body) => {
+        setRiskPct(body.riskPerTradePct);
+        setDefaultRiskPct(body.riskPerTradePct);
+      })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -134,13 +187,16 @@ export function ManualTradeCheck() {
   // track record trading during a "range" regime, confirmed from a direct journal review
   // (2026-09-08): every significant loss on record was "range"-tagged, several times
   // larger than the many small range-regime wins around them. Never a block -- just the
-  // real risk made visible before the click.
+  // real risk made visible before the click. Also computes the operator's own manual-
+  // trade-specific performance by pair (see summarizeManualPerformance above) from the
+  // same fetch, same reasoning: real evidence before the click, operator request 2026-09-19.
   useEffect(() => {
     api
-      .get<{ breakdownByRegime?: Record<string, PerformanceStats> }>("/api/trade-journal")
+      .get<{ breakdownByRegime?: Record<string, PerformanceStats>; entries?: JournalEntry[] }>("/api/trade-journal")
       .then((body) => {
         const range = body.breakdownByRegime?.range;
         if (range && range.count > 0) setRangePerformance(range);
+        if (body.entries) setManualPerformance(summarizeManualPerformance(body.entries));
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,6 +209,7 @@ export function ManualTradeCheck() {
   useEffect(() => {
     let cancelled = false;
     setConfidence(null);
+    setSuggestionSource(null);
     api
       .get<SuggestResponse>(`/api/signals/manual/suggest?pair=${encodeURIComponent(pair)}&direction=${direction}`)
       .then((body) => {
@@ -160,6 +217,7 @@ export function ManualTradeCheck() {
         if (typeof body.entry === "number") setEntry(body.entry);
         setRegime(body.regime);
         setConfidence(typeof body.confidence === "number" ? body.confidence : null);
+        setSuggestionSource(body.suggestionSource ?? null);
         if (typeof body.stopLoss === "number" && typeof body.takeProfit === "number") {
           setStopLoss(formatPrice(pair, body.stopLoss));
           setTakeProfit(formatPrice(pair, body.takeProfit));
@@ -224,6 +282,16 @@ export function ManualTradeCheck() {
   // qualifying signal this direction at all.
   const lowConfidence = confidence === null || confidence < MIN_CONFIDENCE_TO_PLACE_MANUAL;
 
+  // Mirrors lib/market/riskOverride.ts's own ceiling exactly (web's forex-ai
+  // ManualTradeWidget.tsx has the identical constants) -- the server enforces this
+  // regardless, this is purely so the operator sees why a value gets capped.
+  const RISK_MAX_OVERRIDE_MULTIPLE = 3;
+  const RISK_ABSOLUTE_CEILING_PCT = 2;
+  const riskCeiling =
+    defaultRiskPct !== null ? Math.min(defaultRiskPct * RISK_MAX_OVERRIDE_MULTIPLE, RISK_ABSOLUTE_CEILING_PCT) : RISK_ABSOLUTE_CEILING_PCT;
+  const riskExceedsCeiling = riskPct > riskCeiling;
+  const thisPairPerformance = manualPerformance?.byPair.find((p) => p.pair === pair);
+
   return (
     <View style={styles.card}>
       <Text style={styles.heading}>Manual trade</Text>
@@ -231,6 +299,25 @@ export function ManualTradeCheck() {
         Place a trade you decide on yourself, whether or not the AI currently sees a qualifying setup. Pick a pair and Buy/Sell --
         the AI fills in a suggested stop-loss and take-profit for you, which you can leave as-is or edit before placing.
       </Text>
+
+      {manualPerformance && manualPerformance.overall.count > 0 && (
+        <View style={styles.performancePanel}>
+          <Text style={styles.performanceLabel}>Your manual trade record</Text>
+          <Text style={styles.performanceText}>
+            {manualPerformance.overall.count} trade{manualPerformance.overall.count === 1 ? "" : "s"} · {manualPerformance.overall.winRate.toFixed(0)}% win
+            {manualPerformance.overall.averageR !== null &&
+              ` · ${manualPerformance.overall.averageR >= 0 ? "+" : ""}${manualPerformance.overall.averageR.toFixed(2)}R avg`}
+          </Text>
+          {thisPairPerformance && thisPairPerformance.count > 0 && (
+            <Text style={styles.performanceSubtext}>
+              {pair} specifically: {thisPairPerformance.count} trade{thisPairPerformance.count === 1 ? "" : "s"},{" "}
+              {thisPairPerformance.winRate.toFixed(0)}% win
+              {thisPairPerformance.averageR !== null &&
+                `, ${thisPairPerformance.averageR >= 0 ? "+" : ""}${thisPairPerformance.averageR.toFixed(2)}R avg`}
+            </Text>
+          )}
+        </View>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pairRow}>
         {PAIRS.map((p) => {
@@ -285,6 +372,11 @@ export function ManualTradeCheck() {
       ) : (
         <Text style={styles.hintText}>Stop-loss and take-profit below are AI-suggested from this pair&rsquo;s recent volatility.</Text>
       )}
+      <Text style={styles.hintText}>
+        {suggestionSource === "structure"
+          ? "Suggested levels are the real detected setup's own stop/target, not a generic estimate."
+          : "Suggested levels are a volatility-based estimate (no live setup detected yet in this direction)."}
+      </Text>
 
       <View style={styles.fieldsRow}>
         <View style={styles.field}>
@@ -307,8 +399,9 @@ export function ManualTradeCheck() {
               if (Number.isFinite(parsed)) setRiskPct(parsed);
             }}
             keyboardType="numeric"
-            style={styles.riskInput}
+            style={[styles.riskInput, riskExceedsCeiling && styles.riskInputExceeded]}
           />
+          {riskExceedsCeiling && <Text style={styles.riskCeilingText}>Capped to {riskCeiling.toFixed(2)}% when placed.</Text>}
         </View>
       </View>
 
@@ -417,6 +510,20 @@ const styles = StyleSheet.create({
     color: DashboardColors.textPrimary,
     fontSize: 13,
   },
+  riskInputExceeded: { borderColor: DashboardColors.amber },
+  riskCeilingText: { fontSize: 10, fontWeight: "600", color: DashboardColors.amber, marginTop: 4 },
+  performancePanel: {
+    marginBottom: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surfaceAlt,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  performanceLabel: { fontSize: 10, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", color: DashboardColors.textMuted },
+  performanceText: { marginTop: 2, fontSize: 12, color: DashboardColors.textSecondary },
+  performanceSubtext: { marginTop: 4, fontSize: 11, color: DashboardColors.textMuted },
   placeButton: { borderRadius: 8, paddingVertical: 10, alignItems: "center" },
   placeButtonBuy: { backgroundColor: DashboardColors.emeraldStrong },
   placeButtonSell: { backgroundColor: DashboardColors.roseStrong },
