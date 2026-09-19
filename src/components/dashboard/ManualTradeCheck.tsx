@@ -17,10 +17,16 @@ interface ManualSignalResponse {
 interface SuggestResponse {
   entry?: number;
   regime?: MarketRegime;
+  confidence?: number | null;
   stopLoss?: number;
   takeProfit?: number;
   error?: string;
 }
+
+// Mirrors forex-ai web's own MIN_CONFIDENCE_TO_PLACE_MANUAL / the server-side floor in
+// lib/market/manualConfidenceCheck.ts -- the server enforces this regardless, this is
+// purely so the UI matches instead of offering a button the server would then reject.
+const MIN_CONFIDENCE_TO_PLACE_MANUAL = 70;
 
 /** One plain sentence covering exactly what will happen at each price level -- mirrors
  * forex-ai's web manualTradeSuggestion.ts's describeManualTradePlan exactly (see that
@@ -113,6 +119,7 @@ export function ManualTradeCheck() {
   const [error, setError] = useState<string | null>(null);
   const [placeResult, setPlaceResult] = useState<ExecuteResponse | null>(null);
   const [regime, setRegime] = useState<MarketRegime | undefined>(undefined);
+  const [confidence, setConfidence] = useState<number | null>(null);
   const [rangePerformance, setRangePerformance] = useState<PerformanceStats | null>(null);
 
   useEffect(() => {
@@ -145,12 +152,14 @@ export function ManualTradeCheck() {
   // request is in flight for a pair/direction combo that's already been superseded.
   useEffect(() => {
     let cancelled = false;
+    setConfidence(null);
     api
       .get<SuggestResponse>(`/api/signals/manual/suggest?pair=${encodeURIComponent(pair)}&direction=${direction}`)
       .then((body) => {
         if (cancelled) return;
         if (typeof body.entry === "number") setEntry(body.entry);
         setRegime(body.regime);
+        setConfidence(typeof body.confidence === "number" ? body.confidence : null);
         if (typeof body.stopLoss === "number" && typeof body.takeProfit === "number") {
           setStopLoss(formatPrice(pair, body.stopLoss));
           setTakeProfit(formatPrice(pair, body.takeProfit));
@@ -208,6 +217,12 @@ export function ManualTradeCheck() {
     entry !== null && Number.isFinite(Number(stopLoss)) && Number.isFinite(Number(takeProfit))
       ? describeManualTradePlan(pair, direction, entry, Number(stopLoss), Number(takeProfit))
       : null;
+
+  // Real, live confidence for this exact pair/direction -- mirrors the server-side gate
+  // in the manual trade route exactly, so the button reflects what a tap would actually
+  // do instead of erroring after the fact. Null means no engine currently has a
+  // qualifying signal this direction at all.
+  const lowConfidence = confidence === null || confidence < MIN_CONFIDENCE_TO_PLACE_MANUAL;
 
   return (
     <View style={styles.card}>
@@ -299,8 +314,12 @@ export function ManualTradeCheck() {
 
       <Pressable
         onPress={placeTrade}
-        disabled={submitting}
-        style={[styles.placeButton, direction === "long" ? styles.placeButtonBuy : styles.placeButtonSell, submitting && styles.placeButtonDisabled]}
+        disabled={submitting || lowConfidence}
+        style={[
+          styles.placeButton,
+          direction === "long" ? styles.placeButtonBuy : styles.placeButtonSell,
+          (submitting || lowConfidence) && styles.placeButtonDisabled,
+        ]}
       >
         {submitting ? (
           <ActivityIndicator size="small" color="#fff" />
@@ -308,6 +327,15 @@ export function ManualTradeCheck() {
           <Text style={styles.placeButtonText}>{direction === "long" ? "🟢 Place Buy" : "🔴 Place Sell"}</Text>
         )}
       </Pressable>
+
+      {lowConfidence && (
+        <Text style={styles.lowConfidenceText}>
+          {confidence === null
+            ? `No engine currently has a qualifying ${direction} setup on ${pair} -- no real confidence to check yet.`
+            : `Blocked: live confidence for this ${direction} setup is ${confidence.toFixed(0)}%, below the ${MIN_CONFIDENCE_TO_PLACE_MANUAL}% floor.`}
+        </Text>
+      )}
+      {!lowConfidence && confidence !== null && <Text style={styles.confidenceText}>Live confidence: {confidence.toFixed(0)}%</Text>}
 
       {error && <Text style={styles.errorText}>{error}</Text>}
       {placeResult && <Text style={styles.placeResultText}>{describeExecuteResponse(placeResult)}</Text>}
@@ -395,5 +423,7 @@ const styles = StyleSheet.create({
   placeButtonDisabled: { opacity: 0.6 },
   placeButtonText: { fontSize: 13, fontWeight: "700", color: "#fff" },
   errorText: { fontSize: 12, fontWeight: "600", color: DashboardColors.amber },
+  lowConfidenceText: { fontSize: 11, fontWeight: "600", color: DashboardColors.amber, marginTop: 6 },
+  confidenceText: { fontSize: 11, fontWeight: "600", color: DashboardColors.emerald, marginTop: 6 },
   placeResultText: { fontSize: 12, fontWeight: "600", color: DashboardColors.textSecondary },
 });
