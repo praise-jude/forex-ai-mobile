@@ -7,7 +7,7 @@ import { executeSignalRequest } from "@/lib/api/executionClient";
 import { describeExecuteResponse } from "./TradeProposalCard";
 import { buildConfirmPhrase } from "@/lib/voice/grammar";
 import { DashboardColors } from "@/constants/dashboardColors";
-import { TimeframeSelector } from "./TimeframeSelector";
+import { ON_DEMAND_TIMEFRAMES, TimeframeSelector } from "./TimeframeSelector";
 import { AnalysisProgressScreen } from "./AnalysisProgressScreen";
 import { AnalysisResultCard, qualifyingSignal } from "./AnalysisResultCard";
 import { SignalWeakeningMonitor } from "./SignalWeakeningMonitor";
@@ -109,7 +109,7 @@ export function OnDemandSignalCheck() {
       </ScrollView>
 
       <View style={styles.controlsRow}>
-        <TimeframeSelector value={timeframe} onChange={setTimeframe} />
+        <TimeframeSelector value={timeframe} onChange={setTimeframe} timeframes={ON_DEMAND_TIMEFRAMES} />
         <Pressable onPress={analyze} disabled={analyzing} style={[styles.analyzeButton, analyzing && styles.analyzeButtonDisabled]}>
           {analyzing ? <ActivityIndicator size="small" color={DashboardColors.sky} /> : <Text style={styles.analyzeButtonText}>Analyze Trade</Text>}
         </Pressable>

@@ -2,17 +2,32 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Timeframe } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
 
-// The three timeframes that actually have their own independent SMC signal engine
-// (see SIGNAL_TIMEFRAMES in forex-ai's metaApiConnection.ts) -- 5m/4h/1d are tracked for
-// charting and higher-timeframe trend confirmation, but never generate their own
-// predictions, so there's nothing for a user to select them into here. Mirrors web's
-// TimeframeSelector.tsx.
-const SELECTABLE_TIMEFRAMES: Timeframe[] = ["15m", "30m", "1h"];
+// 15m/30m/1h have their own always-on LIVE SMC signal engine (see SIGNAL_TIMEFRAMES in
+// forex-ai's metaApiConnection.ts) -- the only timeframes the main dashboard's live
+// chart/signal card can ever show real data for, so this stays the default. Mirrors
+// web's TimeframeSelector.tsx.
+const LIVE_TIMEFRAMES: Timeframe[] = ["15m", "30m", "1h"];
 
-export function TimeframeSelector({ value, onChange }: { value: Timeframe; onChange: (timeframe: Timeframe) => void }) {
+// 4h/1d don't run live (a 2026-09-01 production incident removed their live streaming --
+// see forex-ai web's higherTimeframeRefresh.ts), but a one-off ON-DEMAND analysis
+// ("Check a pair") can still run its real evaluation on them -- candleStore already
+// keeps 4h/1d fresh via periodic REST polling. Deliberately not the default; only a
+// caller that triggers a fresh on-demand job per selection should pass this. Mirrors
+// web's ON_DEMAND_TIMEFRAMES exactly. Operator request, 2026-09-19.
+export const ON_DEMAND_TIMEFRAMES: Timeframe[] = ["15m", "30m", "1h", "4h", "1d"];
+
+export function TimeframeSelector({
+  value,
+  onChange,
+  timeframes = LIVE_TIMEFRAMES,
+}: {
+  value: Timeframe;
+  onChange: (timeframe: Timeframe) => void;
+  timeframes?: Timeframe[];
+}) {
   return (
     <View style={styles.container}>
-      {SELECTABLE_TIMEFRAMES.map((timeframe) => {
+      {timeframes.map((timeframe) => {
         const selected = timeframe === value;
         return (
           <Pressable key={timeframe} onPress={() => onChange(timeframe)} style={[styles.pill, selected && styles.pillSelected]}>
