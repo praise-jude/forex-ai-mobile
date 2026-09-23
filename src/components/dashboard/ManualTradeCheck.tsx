@@ -70,9 +70,11 @@ function summarizeManualPerformance(entries: JournalEntry[]): ManualPerformance 
   return { overall: statsFor(manual), byPair };
 }
 
-// Mirrors forex-ai web's own MIN_CONFIDENCE_TO_PLACE_MANUAL / the server-side floor in
-// lib/market/manualConfidenceCheck.ts -- the server enforces this regardless, this is
-// purely so the UI matches instead of offering a button the server would then reject.
+// Mirrors forex-ai web's own MIN_CONFIDENCE_TO_PLACE_MANUAL / lib/market/manualConfidenceCheck.ts
+// -- purely informational here (operator request, 2026-09-23: this panel is for placing
+// a trade on the operator's own read of the market, so it never blocks on this number --
+// only "Check a pair" enforces it server-side). Shown so there's still a real number in
+// front of the operator before they tap, never a reason the button is disabled.
 const MIN_CONFIDENCE_TO_PLACE_MANUAL = 70;
 
 /** One plain sentence covering exactly what will happen at each price level -- mirrors
@@ -276,10 +278,9 @@ export function ManualTradeCheck() {
       ? describeManualTradePlan(pair, direction, entry, Number(stopLoss), Number(takeProfit))
       : null;
 
-  // Real, live confidence for this exact pair/direction -- mirrors the server-side gate
-  // in the manual trade route exactly, so the button reflects what a tap would actually
-  // do instead of erroring after the fact. Null means no engine currently has a
-  // qualifying signal this direction at all.
+  // Real, live confidence for this exact pair/direction -- informational only, never
+  // disables the button (see MIN_CONFIDENCE_TO_PLACE_MANUAL's own comment above). Null
+  // means no engine currently has a qualifying signal this direction at all.
   const lowConfidence = confidence === null || confidence < MIN_CONFIDENCE_TO_PLACE_MANUAL;
 
   // Mirrors lib/market/riskOverride.ts's own ceiling exactly (web's forex-ai
@@ -407,11 +408,11 @@ export function ManualTradeCheck() {
 
       <Pressable
         onPress={placeTrade}
-        disabled={submitting || lowConfidence}
+        disabled={submitting}
         style={[
           styles.placeButton,
           direction === "long" ? styles.placeButtonBuy : styles.placeButtonSell,
-          (submitting || lowConfidence) && styles.placeButtonDisabled,
+          submitting && styles.placeButtonDisabled,
         ]}
       >
         {submitting ? (
@@ -424,8 +425,8 @@ export function ManualTradeCheck() {
       {lowConfidence && (
         <Text style={styles.lowConfidenceText}>
           {confidence === null
-            ? `No engine currently has a qualifying ${direction} setup on ${pair} -- no real confidence to check yet.`
-            : `Blocked: live confidence for this ${direction} setup is ${confidence.toFixed(0)}%, below the ${MIN_CONFIDENCE_TO_PLACE_MANUAL}% floor.`}
+            ? `No engine currently has a qualifying ${direction} setup on ${pair} right now -- your own call.`
+            : `Live confidence for this ${direction} setup is ${confidence.toFixed(0)}%, below the ${MIN_CONFIDENCE_TO_PLACE_MANUAL}% floor -- your own call.`}
         </Text>
       )}
       {!lowConfidence && confidence !== null && <Text style={styles.confidenceText}>Live confidence: {confidence.toFixed(0)}%</Text>}
