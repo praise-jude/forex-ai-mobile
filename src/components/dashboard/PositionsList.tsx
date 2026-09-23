@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
@@ -74,6 +74,58 @@ function PositionRow({
   );
   const runningLong = isRunningLongForALoss(position, durationStats);
   const [closing, setClosing] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
+  const [savingLevels, setSavingLevels] = useState(false);
+  const [stopLossInput, setStopLossInput] = useState("");
+  const [takeProfitInput, setTakeProfitInput] = useState("");
+
+  // Real operator request, 2026-09-23: "always adjust on a trade that's on -- adjust my
+  // position on trade", separate from ManualTradeCheck's own SL/TP fields (those only
+  // ever apply before Place Buy/Sell, never to a position already running). Re-syncs
+  // from the position's own live broker-side levels every time the panel is opened,
+  // matching forex-ai's own PositionsPanel.tsx.
+  function openAdjustPanel() {
+    setStopLossInput(position.stopLoss !== undefined ? String(position.stopLoss) : "");
+    setTakeProfitInput(position.takeProfit !== undefined ? String(position.takeProfit) : "");
+    setAdjusting(true);
+  }
+
+  async function saveLevels() {
+    const stopLoss = stopLossInput.trim() === "" ? undefined : Number(stopLossInput);
+    const takeProfit = takeProfitInput.trim() === "" ? undefined : Number(takeProfitInput);
+    if (stopLoss === undefined && takeProfit === undefined) {
+      Alert.alert("Nothing to save", "Enter a stop-loss and/or take-profit price first.");
+      return;
+    }
+    if ((stopLoss !== undefined && !Number.isFinite(stopLoss)) || (takeProfit !== undefined && !Number.isFinite(takeProfit))) {
+      Alert.alert("Invalid price", "Stop-loss and take-profit must be numbers.");
+      return;
+    }
+    setSavingLevels(true);
+    try {
+      const result = await api.post<{ success: boolean; error?: string; message?: string; trailingArmed?: boolean }>(
+        `/api/positions/${encodeURIComponent(position.id)}/modify`,
+        { stopLoss, takeProfit }
+      );
+      if (result.success === false) {
+        Alert.alert(`Couldn't adjust ${position.pair}`, result.error ?? result.message ?? "unknown error");
+        return;
+      }
+      if (result.trailingArmed) {
+        Alert.alert(
+          `${position.pair} adjusted`,
+          "A trailing stop is already active on this position -- the broker may move the stop again on its own from here."
+        );
+      }
+      setAdjusting(false);
+      // No local state mutation on success -- PositionsList's own 1s poll picks up the
+      // real new levels within a second, same as closeThisPosition's own comment above.
+    } catch (err) {
+      Alert.alert(`Couldn't adjust ${position.pair}`, err instanceof Error ? err.message : "Network error — try again");
+    } finally {
+      setSavingLevels(false);
+    }
+  }
 
   // Real operator request: bank a winning trade's profit right now rather than wait for
   // its take-profit to be hit (or reverse first) -- a genuine early-exit decision, not
@@ -130,10 +182,42 @@ function PositionRow({
         </Text>
       </View>
       <View style={styles.closeRow}>
+        <Pressable onPress={adjusting ? () => setAdjusting(false) : openAdjustPanel} style={styles.closeButton}>
+          <Text style={styles.closeButtonText}>{adjusting ? "Cancel" : "Adjust"}</Text>
+        </Pressable>
         <Pressable disabled={closing} onPress={confirmClose} style={[styles.closeButton, closing && styles.disabled]}>
           <Text style={styles.closeButtonText}>{closing ? "Closing…" : "Close now"}</Text>
         </Pressable>
       </View>
+      {adjusting && (
+        <View style={styles.adjustPanel}>
+          <View style={styles.adjustField}>
+            <Text style={styles.adjustLabel}>Stop-loss</Text>
+            <TextInput
+              value={stopLossInput}
+              onChangeText={setStopLossInput}
+              keyboardType="numeric"
+              placeholder="price"
+              style={styles.adjustInput}
+              placeholderTextColor={DashboardColors.textMuted}
+            />
+          </View>
+          <View style={styles.adjustField}>
+            <Text style={styles.adjustLabel}>Take-profit</Text>
+            <TextInput
+              value={takeProfitInput}
+              onChangeText={setTakeProfitInput}
+              keyboardType="numeric"
+              placeholder="price"
+              style={styles.adjustInput}
+              placeholderTextColor={DashboardColors.textMuted}
+            />
+          </View>
+          <Pressable disabled={savingLevels} onPress={saveLevels} style={[styles.saveButton, savingLevels && styles.disabled]}>
+            <Text style={styles.saveButtonText}>{savingLevels ? "Saving…" : "Save"}</Text>
+          </Pressable>
+        </View>
+      )}
       {/* Only for a trade this app itself placed -- openedAt is undefined for a position
           opened directly on the broker outside the app, and there's no real "when" to
           count from for those. Mirrors forex-ai's web PositionsPanel.tsx. */}
@@ -281,7 +365,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   weakenedText: { fontSize: 10.5, lineHeight: 14, color: DashboardColors.amber },
-  closeRow: { marginTop: 6, alignItems: "flex-end" },
+  closeRow: { marginTop: 6, flexDirection: "row", justifyContent: "flex-end", gap: 6 },
   closeButton: {
     borderRadius: 8,
     borderWidth: 1,
@@ -292,4 +376,30 @@ const styles = StyleSheet.create({
   },
   closeButtonText: { fontSize: 10.5, fontWeight: "700", color: DashboardColors.textPrimary },
   disabled: { opacity: 0.6 },
+  adjustPanel: {
+    marginTop: 6,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surface,
+    padding: 8,
+  },
+  adjustField: { gap: 2 },
+  adjustLabel: { fontSize: 9.5, color: DashboardColors.textMuted },
+  adjustInput: {
+    width: 84,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surfaceAlt,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    fontSize: 12,
+    color: DashboardColors.textPrimary,
+  },
+  saveButton: { borderRadius: 8, backgroundColor: DashboardColors.sky, paddingHorizontal: 12, paddingVertical: 7 },
+  saveButtonText: { fontSize: 11, fontWeight: "700", color: "#fff" },
 });
