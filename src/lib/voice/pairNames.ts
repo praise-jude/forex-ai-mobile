@@ -20,6 +20,7 @@ export const PAIR_SPOKEN_NAMES: Record<Pair, string> = {
   "AUD/JPY": "Australian Dollar against the Japanese Yen, A U D J P Y",
   "ETH/USD": "Ethereum against the US Dollar, E T H U S D",
   VOL75: "Volatility 75 Index",
+  "BCH/USD": "Bitcoin Cash against the US Dollar, B C H U S D",
 };
 
 /** Ticker form used in the spoken confirmation phrase, e.g. "BTC/USD" -> "BTCUSD". */
@@ -53,6 +54,7 @@ const PAIR_ALIASES: [pair: Pair, aliases: string[]][] = [
   // USD/JPY above, so this needs its own more specific phrasing.
   ["AUD/JPY", ["aud jpy", "audjpy", "aussie yen"]],
   ["VOL75", ["volatility 75", "vol 75", "vol75", "v 75", "volatility index"]],
+  ["BCH/USD", ["bitcoin cash", "bch", "bchusd", "bch usd"]],
 ];
 
 /** Finds the first pair whose alias appears in the (already-lowercased) transcript. */

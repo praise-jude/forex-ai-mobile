@@ -19,7 +19,10 @@ export type Pair =
   | "EUR/JPY"
   | "AUD/JPY"
   | "ETH/USD"
-  | "VOL75";
+  | "VOL75"
+  // Added 2026-09-23, mirrors forex-ai web's own addition -- real Deriv symbol "BCHUSD"
+  // confirmed via a live getSymbolSpecification call, same crypto treatment as BTC/ETH.
+  | "BCH/USD";
 
 // Mirrors forex-ai/lib/market/types.ts's own PAIRS -- widened 9->13 then reverted back
 // to 9 the same night (2026-08-28) after the 13-pair deploy caused a sustained live
@@ -56,7 +59,12 @@ export type Pair =
 // live 2026-09-17 commit 1de3cd0). This mirror had drifted for about a day -- VOL75 was
 // unselectable in this app's manual-trade/analyze/backtest UIs the whole time, same
 // failure mode as every prior drift documented above.
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75"];
+//
+// BCH/USD added 2026-09-23, mirrored in the SAME pass as the web app's own addition
+// (not a delayed follow-up) specifically to avoid the exact drift failure mode
+// documented above -- a mobile-built signal for a pair the web backend doesn't
+// recognize gets rejected 400.
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75", "BCH/USD"];
 
 export interface Candle {
   time: number;

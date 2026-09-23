@@ -19,6 +19,9 @@ const DECIMALS: Record<Pair, number> = {
   "AUD/JPY": 3,
   "ETH/USD": 2,
   VOL75: 2,
+  // Mirrors forex-ai web's symbols.ts BASE_CONFIG -- confirmed 2026-09-23 against a real
+  // getSymbolSpecification call (digits: 3).
+  "BCH/USD": 3,
 };
 
 export function decimals(pair: Pair): number {
