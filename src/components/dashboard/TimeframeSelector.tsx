@@ -3,10 +3,11 @@ import type { Timeframe } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
 
 // 15m/30m/1h have their own always-on LIVE SMC signal engine (see SIGNAL_TIMEFRAMES in
-// forex-ai's metaApiConnection.ts) -- the only timeframes the main dashboard's live
-// chart/signal card can ever show real data for, so this stays the default. Mirrors
-// web's TimeframeSelector.tsx.
-const LIVE_TIMEFRAMES: Timeframe[] = ["15m", "30m", "1h"];
+// forex-ai's metaApiConnection.ts) -- the only timeframes predictions ever arrive for,
+// so this stays the default. Exported so PredictionCard can tell "genuinely no signal
+// right now" apart from "this timeframe never streams a live signal at all" -- see its
+// own doc comment. Mirrors web's TimeframeSelector.tsx.
+export const LIVE_TIMEFRAMES: Timeframe[] = ["15m", "30m", "1h"];
 
 // 4h/1d don't run live (a 2026-09-01 production incident removed their live streaming --
 // see forex-ai web's higherTimeframeRefresh.ts), but a one-off ON-DEMAND analysis

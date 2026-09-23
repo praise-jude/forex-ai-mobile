@@ -32,7 +32,7 @@ import { DegradedModeBanner } from "@/components/dashboard/DegradedModeBanner";
 import { Watchlist } from "@/components/dashboard/Watchlist";
 import { PriceChart } from "@/components/dashboard/PriceChart";
 import { PredictionCard } from "@/components/dashboard/PredictionCard";
-import { TimeframeSelector } from "@/components/dashboard/TimeframeSelector";
+import { ON_DEMAND_TIMEFRAMES, TimeframeSelector } from "@/components/dashboard/TimeframeSelector";
 import { TrendDirectionBadge } from "@/components/dashboard/TrendDirectionBadge";
 import { SignalsList } from "@/components/dashboard/SignalsList";
 import { PositionsList } from "@/components/dashboard/PositionsList";
@@ -401,10 +401,10 @@ export default function DashboardScreen() {
           <View style={styles.trendBadgeSlot}>
             <TrendDirectionBadge trends={selectedPrediction?.trends} />
           </View>
-          <TimeframeSelector value={selectedTimeframe} onChange={setSelectedTimeframe} />
+          <TimeframeSelector value={selectedTimeframe} onChange={setSelectedTimeframe} timeframes={ON_DEMAND_TIMEFRAMES} />
         </View>
 
-        <PredictionCard update={selectedPrediction} />
+        <PredictionCard update={selectedPrediction} timeframe={selectedTimeframe} />
 
         <View style={styles.card}>
           <PriceChart pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} />

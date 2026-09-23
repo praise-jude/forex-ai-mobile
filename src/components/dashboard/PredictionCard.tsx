@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import type { NoTradeReason, PredictionUpdate } from "@/lib/api/types";
+import type { NoTradeReason, PredictionUpdate, Timeframe } from "@/lib/api/types";
 import { predictionHeadline, predictionSubline, type PredictionHeadline } from "@/lib/api/predictionLabel";
 import { describeNoTradeReason } from "@/lib/api/noTradeReason";
 import { TIMEFRAME_MS } from "@/lib/api/timeframes";
@@ -7,6 +7,7 @@ import { DashboardColors } from "@/constants/dashboardColors";
 import { CONFLUENCE_LABEL } from "./SignalsList";
 import { DirectionBadge, type BadgeTone } from "./DirectionBadge";
 import { SignerBBreakdown } from "./SignerBBreakdown";
+import { LIVE_TIMEFRAMES } from "./TimeframeSelector";
 
 export const HEADLINE_TONE: Record<PredictionHeadline, BadgeTone> = {
   "STRONG BUY": "positive",
@@ -41,11 +42,17 @@ function noTradeStatus(reason: NoTradeReason): { tone: BadgeTone; label: string 
  * evidence) or an honest NO TRADE with the real reason it didn't qualify. Every value
  * shown traces to a real field on PredictionUpdate; nothing is fabricated.
  */
-export function PredictionCard({ update }: { update: PredictionUpdate | null }) {
+export function PredictionCard({ update, timeframe }: { update: PredictionUpdate | null; timeframe: Timeframe }) {
   if (!update) {
+    // "Evaluating…" is only honest for a timeframe the live engine actually streams
+    // predictions for (see LIVE_TIMEFRAMES's own doc comment) -- on 4h/1d it would sit
+    // on "Evaluating…" forever. Mirrors forex-ai's web PredictionCard.tsx.
+    const isLive = LIVE_TIMEFRAMES.includes(timeframe);
     return (
       <View style={styles.card}>
-        <Text style={styles.evaluating}>Evaluating…</Text>
+        <Text style={styles.evaluating}>
+          {isLive ? "Evaluating…" : `No live signal stream at ${timeframe} — use "Check a pair" above to analyze it on demand.`}
+        </Text>
       </View>
     );
   }
