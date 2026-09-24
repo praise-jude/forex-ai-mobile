@@ -37,6 +37,18 @@ function nudgeValue(currentInput: string, currentPrice: number, pair: Pair, dire
   return (base + direction * step).toFixed(decimals(pair));
 }
 
+// Real dollar P/L the CURRENT text in an SL/TP field would produce if hit, measured from
+// the position's own real entry (openPrice). Mirrors forex-ai web's own PositionsPanel.tsx
+// (see its own doc comment) -- operator request, 2026-09-24: "counting in USD... when
+// adjusting or adding". Returns null (never a fabricated number) when it can't be
+// computed honestly -- empty/invalid input, or contractSize not yet available.
+function dollarIfHit(input: string, position: OpenPosition): number | null {
+  const target = Number(input);
+  if (input.trim() === "" || !Number.isFinite(target) || position.contractSize === undefined) return null;
+  const diff = position.direction === "long" ? target - position.openPrice : position.openPrice - target;
+  return diff * position.contractSize * position.lots;
+}
+
 /** Whether an open, currently-losing position has already run longer than 75% of past
  * trades on this pair took to hit their own stop -- a real, data-grounded "this is
  * taking longer than usual to turn around" cue, never an automated close. The app
@@ -173,6 +185,8 @@ function PositionRow({
   // typical time-to-stop window, a winning one wants time-to-target instead. See
   // forex-ai's own PositionsPanel.tsx for the same reasoning.
   const relevantBucket = inProfit ? durationStats?.takeProfit : durationStats?.stopLoss;
+  const stopLossDollar = adjusting ? dollarIfHit(stopLossInput, position) : null;
+  const takeProfitDollar = adjusting ? dollarIfHit(takeProfitInput, position) : null;
 
   return (
     <View style={styles.row}>
@@ -228,6 +242,12 @@ function PositionRow({
                 <Text style={styles.nudgeButtonText}>+</Text>
               </Pressable>
             </View>
+            {stopLossDollar !== null && (
+              <Text style={[styles.dollarHint, { color: stopLossDollar < 0 ? DashboardColors.rose : DashboardColors.emerald }]}>
+                If hit: {stopLossDollar >= 0 ? "+" : ""}
+                {stopLossDollar.toFixed(2)}
+              </Text>
+            )}
           </View>
           <View style={styles.adjustField}>
             <Text style={styles.adjustLabel}>Take-profit</Text>
@@ -253,6 +273,12 @@ function PositionRow({
                 <Text style={styles.nudgeButtonText}>+</Text>
               </Pressable>
             </View>
+            {takeProfitDollar !== null && (
+              <Text style={[styles.dollarHint, { color: takeProfitDollar < 0 ? DashboardColors.rose : DashboardColors.emerald }]}>
+                If hit: {takeProfitDollar >= 0 ? "+" : ""}
+                {takeProfitDollar.toFixed(2)}
+              </Text>
+            )}
           </View>
           <Pressable disabled={savingLevels} onPress={saveLevels} style={[styles.saveButton, savingLevels && styles.disabled]}>
             <Text style={styles.saveButtonText}>{savingLevels ? "Saving…" : "Save"}</Text>
@@ -452,6 +478,7 @@ const styles = StyleSheet.create({
     backgroundColor: DashboardColors.surfaceAlt,
   },
   nudgeButtonText: { fontSize: 13, fontWeight: "700", color: DashboardColors.textPrimary },
+  dollarHint: { fontSize: 9.5, fontWeight: "700", marginTop: 2 },
   saveButton: { borderRadius: 8, backgroundColor: DashboardColors.sky, paddingHorizontal: 12, paddingVertical: 7 },
   saveButtonText: { fontSize: 11, fontWeight: "700", color: "#fff" },
 });

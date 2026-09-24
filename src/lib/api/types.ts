@@ -394,6 +394,10 @@ export interface OpenPosition {
    * /api/positions today, it just wasn't declared here (a real drift in this hand-copied
    * mirror). Undefined for a position opened directly on the broker outside either app. */
   openedAt?: number;
+  /** Mirrors forex-ai web's own OpenPosition.contractSize -- lets the Adjust panel show
+   * a real dollar risk/reward for the SL/TP fields (operator request, 2026-09-24).
+   * Undefined only if the broker spec genuinely isn't available yet. */
+  contractSize?: number;
 }
 
 export type ExecutionStatus = "pending" | "filled" | "rejected";
