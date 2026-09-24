@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
-import { formatDurationRange, formatPrice } from "@/lib/api/format";
+import { decimals, formatDurationRange, formatPrice } from "@/lib/api/format";
 import type { DurationStats, OpenPosition, Pair, PositionRiskAssessment, PositionsResponse } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
 
@@ -23,6 +23,19 @@ function formatDuration(openedAt: number, now: number): string {
 // Real closed-trade duration data changes only when a trade actually closes -- far
 // rarer than POLL_INTERVAL_MS's 1s cadence, so this gets its own slower interval.
 const DURATION_POLL_INTERVAL_MS = 5 * 60_000;
+
+// Quick nudge for the Adjust panel's +/- buttons below -- mirrors forex-ai web's own
+// PositionsPanel.tsx (see its own doc comment): 0.1% of the position's live current
+// price per click, pair-agnostic so it scales sensibly across wildly different price
+// magnitudes without a per-instrument-tuned step size. Operator request, 2026-09-24.
+const NUDGE_FRACTION = 0.001;
+
+function nudgeValue(currentInput: string, currentPrice: number, pair: Pair, direction: 1 | -1): string {
+  const parsed = Number(currentInput);
+  const base = currentInput.trim() !== "" && Number.isFinite(parsed) ? parsed : currentPrice;
+  const step = currentPrice * NUDGE_FRACTION;
+  return (base + direction * step).toFixed(decimals(pair));
+}
 
 /** Whether an open, currently-losing position has already run longer than 75% of past
  * trades on this pair took to hit their own stop -- a real, data-grounded "this is
@@ -193,25 +206,53 @@ function PositionRow({
         <View style={styles.adjustPanel}>
           <View style={styles.adjustField}>
             <Text style={styles.adjustLabel}>Stop-loss</Text>
-            <TextInput
-              value={stopLossInput}
-              onChangeText={setStopLossInput}
-              keyboardType="numeric"
-              placeholder="price"
-              style={styles.adjustInput}
-              placeholderTextColor={DashboardColors.textMuted}
-            />
+            <View style={styles.nudgeRow}>
+              <Pressable
+                onPress={() => setStopLossInput(nudgeValue(stopLossInput, position.currentPrice, position.pair, -1))}
+                style={styles.nudgeButton}
+              >
+                <Text style={styles.nudgeButtonText}>−</Text>
+              </Pressable>
+              <TextInput
+                value={stopLossInput}
+                onChangeText={setStopLossInput}
+                keyboardType="numeric"
+                placeholder="price"
+                style={styles.adjustInput}
+                placeholderTextColor={DashboardColors.textMuted}
+              />
+              <Pressable
+                onPress={() => setStopLossInput(nudgeValue(stopLossInput, position.currentPrice, position.pair, 1))}
+                style={styles.nudgeButton}
+              >
+                <Text style={styles.nudgeButtonText}>+</Text>
+              </Pressable>
+            </View>
           </View>
           <View style={styles.adjustField}>
             <Text style={styles.adjustLabel}>Take-profit</Text>
-            <TextInput
-              value={takeProfitInput}
-              onChangeText={setTakeProfitInput}
-              keyboardType="numeric"
-              placeholder="price"
-              style={styles.adjustInput}
-              placeholderTextColor={DashboardColors.textMuted}
-            />
+            <View style={styles.nudgeRow}>
+              <Pressable
+                onPress={() => setTakeProfitInput(nudgeValue(takeProfitInput, position.currentPrice, position.pair, -1))}
+                style={styles.nudgeButton}
+              >
+                <Text style={styles.nudgeButtonText}>−</Text>
+              </Pressable>
+              <TextInput
+                value={takeProfitInput}
+                onChangeText={setTakeProfitInput}
+                keyboardType="numeric"
+                placeholder="price"
+                style={styles.adjustInput}
+                placeholderTextColor={DashboardColors.textMuted}
+              />
+              <Pressable
+                onPress={() => setTakeProfitInput(nudgeValue(takeProfitInput, position.currentPrice, position.pair, 1))}
+                style={styles.nudgeButton}
+              >
+                <Text style={styles.nudgeButtonText}>+</Text>
+              </Pressable>
+            </View>
           </View>
           <Pressable disabled={savingLevels} onPress={saveLevels} style={[styles.saveButton, savingLevels && styles.disabled]}>
             <Text style={styles.saveButtonText}>{savingLevels ? "Saving…" : "Save"}</Text>
@@ -389,8 +430,9 @@ const styles = StyleSheet.create({
   },
   adjustField: { gap: 2 },
   adjustLabel: { fontSize: 9.5, color: DashboardColors.textMuted },
+  nudgeRow: { flexDirection: "row", alignItems: "stretch", gap: 3 },
   adjustInput: {
-    width: 84,
+    width: 64,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: DashboardColors.border,
@@ -400,6 +442,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: DashboardColors.textPrimary,
   },
+  nudgeButton: {
+    width: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surfaceAlt,
+  },
+  nudgeButtonText: { fontSize: 13, fontWeight: "700", color: DashboardColors.textPrimary },
   saveButton: { borderRadius: 8, backgroundColor: DashboardColors.sky, paddingHorizontal: 12, paddingVertical: 7 },
   saveButtonText: { fontSize: 11, fontWeight: "700", color: "#fff" },
 });
