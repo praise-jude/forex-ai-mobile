@@ -60,11 +60,13 @@ export type Pair =
 // unselectable in this app's manual-trade/analyze/backtest UIs the whole time, same
 // failure mode as every prior drift documented above.
 //
-// BCH/USD added 2026-09-23, mirrored in the SAME pass as the web app's own addition
-// (not a delayed follow-up) specifically to avoid the exact drift failure mode
-// documented above -- a mobile-built signal for a pair the web backend doesn't
-// recognize gets rejected 400.
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75", "BCH/USD"];
+// BCH/USD added 2026-09-23, then REMOVED again 2026-09-24 mirroring the web app's own
+// revert -- a real, confirmed MetaApi subscription-downgrade storm (BCHUSD, ETHUSD, US
+// Oil, and XAUUSD all repeatedly downgraded, 81 occurrences in one log window), same
+// self-perpetuating pattern documented above. Reverted in the SAME pass as web, same
+// drift-avoidance reasoning as every entry above -- BCH/USD's Pair type entry stays
+// (see format.ts/pairNames.ts), only removed from the live-tracked list here.
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75"];
 
 export interface Candle {
   time: number;
