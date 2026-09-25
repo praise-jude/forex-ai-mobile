@@ -9,7 +9,7 @@ const DECIMALS: Record<Pair, number> = {
   "USD/JPY": 3,
   "AUD/USD": 5,
   "USD/CAD": 5,
-  "XAU/USD": 3,
+  "XAU/USD": 2, // EBC's XAUUSD is 2 digits (was 3 on Deriv) -- mirrors forex-ai web's symbols.ts
   "XAG/USD": 3,
   USOIL: 3,
   "BTC/USD": 2,

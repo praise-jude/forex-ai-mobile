@@ -66,7 +66,12 @@ export type Pair =
 // self-perpetuating pattern documented above. Reverted in the SAME pass as web, same
 // drift-avoidance reasoning as every entry above -- BCH/USD's Pair type entry stays
 // (see format.ts/pairNames.ts), only removed from the live-tracked list here.
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "ETH/USD", "VOL75"];
+//
+// MOVED TO EBC 2026-09-25, mirroring forex-ai web's own PAIRS in the SAME pass (the drift
+// failure mode documented above): ETH/USD and VOL75 removed -- EBC doesn't list them --
+// leaving the four pairs confirmed on EBC. Their Pair type entries stay so historical
+// journal rows still format.
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL"];
 
 export interface Candle {
   time: number;
