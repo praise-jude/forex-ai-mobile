@@ -481,6 +481,9 @@ export type ConnectionStatusValue = "live" | "reconnecting" | "disconnected";
 export interface ConnectionStatusResponse {
   status: ConnectionStatusValue;
   lastUpdateAt: number | null;
+  /** Mirrors forex-ai web: which account supplies market data -- "demo" while the live account
+   * is paused. Absent on an older server response (always meant the live account). */
+  source?: "live" | "demo";
 }
 
 export interface RiskStatusResponse {

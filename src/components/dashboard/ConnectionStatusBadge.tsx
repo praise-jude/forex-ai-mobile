@@ -61,7 +61,7 @@ export function ConnectionStatusBadge() {
   return (
     <View style={styles.row}>
       <View style={[styles.dot, { backgroundColor: STATUS_COLOR[data.status] }]} />
-      <Text style={styles.label}>{STATUS_LABEL[data.status]}</Text>
+      <Text style={styles.label}>{(data.source === "demo" ? STATUS_LABEL[data.status].replace("MT5 ", "MT5 DEMO ") : STATUS_LABEL[data.status])}</Text>
       <Text style={styles.ago}>· {formatAgo(data.lastUpdateAt, now)}</Text>
     </View>
   );
