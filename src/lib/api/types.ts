@@ -71,7 +71,10 @@ export type Pair =
 // failure mode documented above): ETH/USD and VOL75 removed -- EBC doesn't list them --
 // leaving the four pairs confirmed on EBC. Their Pair type entries stay so historical
 // journal rows still format.
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL"];
+//
+// USD/CAD added 2026-09-26, mirroring forex-ai web in the SAME pass (two-window backtest on EBC
+// history agreed: 90d 19 trades/68% win, 180d 43 trades/72% win -- see web types.ts).
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "USD/CAD"];
 
 export interface Candle {
   time: number;
