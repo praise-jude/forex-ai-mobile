@@ -24,6 +24,17 @@ function CheckRow({ label, ok, value }: { label: string; ok: boolean; value: str
 }
 
 function AccountHealthBlock({ account, health }: { account: AccountKey; health: SystemHealthAccount }) {
+  if (health.paused) {
+    return (
+      <View style={styles.accountBlock}>
+        <Text style={styles.accountTitle}>{account === "live" ? "Live" : "Demo"}</Text>
+        <Text style={styles.checkLabel}>
+          Paused on purpose — the real live account is intentionally not connected right now, so there is nothing to check here.
+          Nothing is broken. The Demo block shows the connection the app is actually using.
+        </Text>
+      </View>
+    );
+  }
   const connected = health.connectionStatus.status === "live";
   const info = health.accountInfo;
   const freshPairs = health.pairs.filter((p) => !p.stale).length;

@@ -74,7 +74,10 @@ export type Pair =
 //
 // USD/CAD added 2026-09-26, mirroring forex-ai web in the SAME pass (two-window backtest on EBC
 // history agreed: 90d 19 trades/68% win, 180d 43 trades/72% win -- see web types.ts).
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "USD/CAD"];
+//
+// XAG/USD (silver) added 2026-09-26, mirroring forex-ai web in the same pass (two-window backtest
+// agreed: 90d 11 trades/91% win, 180d 22 trades/91% win -- see web types.ts for the caveats).
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "USD/CAD", "XAG/USD"];
 
 export interface Candle {
   time: number;
@@ -819,6 +822,9 @@ export interface SystemHealthPair {
 
 export interface SystemHealthAccount {
   account: AccountKey;
+  /** Mirrors forex-ai web: only set on the live block -- the operator intentionally stopped the
+   * live account, so the card explains that instead of showing a wall of red. */
+  paused?: boolean;
   connectionStatus: ConnectionStatusResponse;
   accountInfo: {
     balance: number;
