@@ -37,7 +37,8 @@ import { TrendDirectionBadge } from "@/components/dashboard/TrendDirectionBadge"
 import { SignalsList } from "@/components/dashboard/SignalsList";
 import { PositionsList } from "@/components/dashboard/PositionsList";
 import { OnDemandSignalCheck } from "@/components/dashboard/OnDemandSignalCheck";
-import { ManualTradeCheck } from "@/components/dashboard/ManualTradeCheck";
+import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboard/ManualTradeCheck";
+import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
 import { VoiceAssistantPanel } from "@/components/dashboard/VoiceAssistantPanel";
 import { DisclaimerFooter } from "@/components/dashboard/DisclaimerFooter";
@@ -269,6 +270,15 @@ export default function DashboardScreen() {
   );
 
   const predictions = buildPredictionMap(snapshot?.predictions ?? []);
+
+  // ManualIdeasPanel's "Load" -- prefills ManualTradeCheck and scrolls to it.
+  const scrollRef = useRef<ScrollView>(null);
+  const manualTradeY = useRef(0);
+  const [manualPrefill, setManualPrefill] = useState<ManualTradePrefill | null>(null);
+  const loadManualIdea = useCallback((pair: Pair, direction: "long" | "short") => {
+    setManualPrefill({ pair, direction, nonce: Date.now() });
+    scrollRef.current?.scrollTo({ y: Math.max(0, manualTradeY.current - 12), animated: true });
+  }, []);
   const selectedPrediction = predictions[selectedPair]?.[selectedTimeframe] ?? null;
 
   const dismissToast = useCallback((key: string) => {
@@ -372,6 +382,7 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DashboardColors.textSecondary} />}
       >
@@ -426,7 +437,11 @@ export default function DashboardScreen() {
 
         <OnDemandSignalCheck />
 
-        <ManualTradeCheck />
+        <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
+
+        <View onLayout={(e) => (manualTradeY.current = e.nativeEvent.layout.y)}>
+          <ManualTradeCheck prefill={manualPrefill} />
+        </View>
 
         <DisclaimerFooter />
       </ScrollView>

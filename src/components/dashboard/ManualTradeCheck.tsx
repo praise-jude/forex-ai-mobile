@@ -155,11 +155,26 @@ const RANGE_PERFORMANCE_ICON: Record<RangePerformanceTone, string> = { warning: 
  * confirmed real cause of extra background load/page-load issues there, and the
  * AI-suggested price already covers what the chart was for.
  */
-export function ManualTradeCheck() {
+/** Set by ManualIdeasPanel's "Load" -- a new `nonce` re-applies even the same pair/direction. */
+export interface ManualTradePrefill {
+  pair: Pair;
+  direction: "long" | "short";
+  nonce: number;
+}
+
+export function ManualTradeCheck({ prefill }: { prefill?: ManualTradePrefill | null } = {}) {
   const api = useApi();
   const { serverUrl, authHeader } = useSettings();
   const [pair, setPair] = useState<Pair>(PAIRS[0]);
   const [direction, setDirection] = useState<"long" | "short">("long");
+  // Applied during render (React's "adjust state when a prop changes" pattern) rather than
+  // in an effect, so the suggestion fetch below re-runs for the loaded pair/direction.
+  const [appliedPrefillNonce, setAppliedPrefillNonce] = useState<number | null>(null);
+  if (prefill && prefill.nonce !== appliedPrefillNonce && PAIRS.includes(prefill.pair)) {
+    setAppliedPrefillNonce(prefill.nonce);
+    setPair(prefill.pair);
+    setDirection(prefill.direction);
+  }
   const [entry, setEntry] = useState<number | null>(null);
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");

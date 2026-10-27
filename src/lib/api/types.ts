@@ -203,6 +203,8 @@ export type NoTradeReason =
       code: "below_threshold";
       direction: DimensionScore;
       entry: DimensionScore;
+      /** Added 2026-10-27, mirroring web (optional -- older rows lack it). */
+      impliedDirection?: "long" | "short";
     }
   // A decisive hold -- an SMC setup was found and would otherwise have qualified, but a
   // high-impact release for one of the pair's currencies is imminent. Never fires from
