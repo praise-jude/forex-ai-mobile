@@ -77,7 +77,10 @@ export type Pair =
 //
 // XAG/USD (silver) added 2026-09-26, mirroring forex-ai web in the same pass (two-window backtest
 // agreed: 90d 11 trades/91% win, 180d 22 trades/91% win -- see web types.ts for the caveats).
-export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "BTC/USD", "USOIL", "USD/CAD", "XAG/USD"];
+//
+// BTC/USD removed 2026-10-27, mirroring forex-ai web (the SMC engine lost on it in both backtest
+// windows -- see web types.ts). Its Pair entry stays so past journal rows still format.
+export const PAIRS: Pair[] = ["GBP/USD", "XAU/USD", "USOIL", "USD/CAD", "XAG/USD"];
 
 export interface Candle {
   time: number;
