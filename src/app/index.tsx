@@ -399,7 +399,7 @@ export default function DashboardScreen() {
 
         <View style={styles.timeframeRow}>
           <View style={styles.trendBadgeSlot}>
-            <TrendDirectionBadge trends={selectedPrediction?.trends} />
+            <TrendDirectionBadge pair={selectedPair} trends={selectedPrediction?.trends} />
           </View>
           <TimeframeSelector value={selectedTimeframe} onChange={setSelectedTimeframe} timeframes={ON_DEMAND_TIMEFRAMES} />
         </View>
