@@ -89,7 +89,7 @@ export function RiskGuardianBanner() {
   function confirmReanchorEquity() {
     Alert.alert(
       "Reset today's starting balance?",
-      "Only do this if the drop was from a deposit or withdrawal you made yourself, not a trading loss -- this resets today's baseline to your current equity and also clears the lock.",
+      "Only do this if the change was from a deposit or withdrawal you made yourself, not a trading loss -- this resets today's baseline to your current equity and also clears any daily-loss lock.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Reset baseline", style: "destructive", onPress: () => void reanchorEquity() },
@@ -128,9 +128,9 @@ export function RiskGuardianBanner() {
   }, []);
 
   // Before the first poll resolves, show a brief neutral placeholder rather than
-  // silently nothing -- distinct from the later `return null` (loaded, nothing active),
-  // which is correctly identical to this in appearance except for the label, since
-  // "no alert to show" is a real state, not a loading gap, once data has arrived.
+  // silently nothing -- distinct from the later idle state (loaded, nothing active, only
+  // the "I deposited/withdrew" button), since "no alert to show" is a real state, not a
+  // loading gap, once data has arrived.
   if (!data) {
     return (
       <View style={[styles.banner, styles.loadingBanner]}>
@@ -210,7 +210,17 @@ export function RiskGuardianBanner() {
     );
   }
 
-  return null;
+  // Nothing tripped -- still offer the re-anchor. A deposit never trips the halt (it reads
+  // as a gain), but it leaves today's baseline at the old, smaller balance, so the daily
+  // loss limit is effectively off until the next day re-anchors it. Operator request,
+  // 2026-10-27: the button used to exist only inside the halt banner above.
+  return (
+    <View style={styles.idleRow}>
+      <Pressable disabled={reanchoring} onPress={confirmReanchorEquity} style={[styles.idleButton, reanchoring && styles.disabled]}>
+        <Text style={styles.idleText}>{reanchoring ? "Resetting…" : "I deposited/withdrew"}</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -251,6 +261,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
+  idleRow: { flexDirection: "row", justifyContent: "flex-end" },
+  idleButton: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: DashboardColors.border,
+    backgroundColor: DashboardColors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  idleText: { fontSize: 11, fontWeight: "700", color: DashboardColors.textMuted },
   disabled: { opacity: 0.6 },
   resumeText: { fontSize: 11, fontWeight: "700", color: DashboardColors.amber },
 });
