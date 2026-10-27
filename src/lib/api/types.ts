@@ -964,6 +964,9 @@ export interface CorrelationResponse {
   entries: CorrelationEntry[];
   computedAtAgeMs: number | null;
   threshold: number;
+  // Optional so an older server build that predates the tiered gate still renders.
+  strongThreshold?: number;
+  extremeThreshold?: number;
 }
 
 export type DevicePlatform = "ios" | "android" | "web";

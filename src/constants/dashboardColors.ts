@@ -17,6 +17,7 @@ export const DashboardColors = {
   rose: "#fb7185",
   roseBg: "rgba(244,63,94,0.15)",
   roseStrong: "#e11d48",
+  orange: "#fb923c",
   amber: "#fbbf24",
   amberBg: "rgba(245,158,11,0.15)",
 } as const;
