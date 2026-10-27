@@ -969,6 +969,11 @@ export interface CorrelationResponse {
   extremeThreshold?: number;
 }
 
+/** forex-ai's /api/app/latest -- the newest installable Android APK (lib/mobileRelease.ts). */
+export type AndroidReleaseResponse =
+  | { ok: true; release: { versionCode: number; appVersion: string; completedAt: string; url: string } }
+  | { ok: false; reason: "not_configured" | "no_build" | "lookup_failed" };
+
 export type DevicePlatform = "ios" | "android" | "web";
 
 export interface PushDevice {
