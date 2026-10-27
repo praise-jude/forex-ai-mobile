@@ -35,7 +35,13 @@ export function useApi(): ApiClient {
       }
 
       if (res.status === 401) throw new ApiError("Unauthorized — check the dashboard password in Settings", 401);
-      if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status);
+      if (!res.ok) {
+        // Surface the server's own explanation when it sends one (e.g. a manual trade
+        // refused for trend disagreement) instead of a bare status code.
+        const body = (await res.json().catch(() => null)) as { message?: unknown; error?: unknown } | null;
+        const detail = typeof body?.message === "string" ? body.message : typeof body?.error === "string" ? body.error : null;
+        throw new ApiError(detail ?? `Request failed (${res.status})`, res.status);
+      }
       return (await res.json()) as T;
     },
     [serverUrl, authHeader]
