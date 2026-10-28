@@ -184,15 +184,15 @@ const CandleChart = memo(function CandleChart({
 
   const annotations: { price: number; color: string; label: string }[] = showingPosition
     ? [
-        { price: openPosition.openPrice, color: DashboardColors.textSecondary, label: "Entry" },
+        { price: openPosition.openPrice, color: DashboardColors.textSecondary, label: "A Entry" },
         ...(openPosition.stopLoss !== undefined ? [{ price: openPosition.stopLoss, color: DashboardColors.rose, label: "SL" }] : []),
-        ...(openPosition.takeProfit !== undefined ? [{ price: openPosition.takeProfit, color: DashboardColors.emerald, label: "TP" }] : []),
+        ...(openPosition.takeProfit !== undefined ? [{ price: openPosition.takeProfit, color: DashboardColors.emerald, label: "B TP" }] : []),
       ]
     : signal
       ? [
-          { price: signal.entry, color: DashboardColors.textSecondary, label: "Entry" },
+          { price: signal.entry, color: DashboardColors.textSecondary, label: "A Entry" },
           { price: signal.stopLoss, color: DashboardColors.rose, label: "SL" },
-          { price: signal.takeProfit, color: DashboardColors.emerald, label: "TP1" },
+          { price: signal.takeProfit, color: DashboardColors.emerald, label: "B TP1" },
           { price: signal.takeProfit2, color: DashboardColors.emerald, label: "TP2" },
           ...(signal.zoneTop !== undefined ? [{ price: signal.zoneTop, color: DashboardColors.sky, label: "Zone" }] : []),
           ...(signal.zoneBottom !== undefined ? [{ price: signal.zoneBottom, color: DashboardColors.sky, label: "Zone" }] : []),

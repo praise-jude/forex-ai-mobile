@@ -32,6 +32,7 @@ import { DegradedModeBanner } from "@/components/dashboard/DegradedModeBanner";
 import { UpdateAvailableBanner } from "@/components/dashboard/UpdateAvailableBanner";
 import { Watchlist } from "@/components/dashboard/Watchlist";
 import { PriceChart } from "@/components/dashboard/PriceChart";
+import { ExplainTradeCard } from "@/components/dashboard/ExplainTradeCard";
 import { PredictionCard } from "@/components/dashboard/PredictionCard";
 import { ON_DEMAND_TIMEFRAMES, TimeframeSelector } from "@/components/dashboard/TimeframeSelector";
 import { TrendDirectionBadge } from "@/components/dashboard/TrendDirectionBadge";
@@ -422,6 +423,10 @@ export default function DashboardScreen() {
 
         <View style={styles.card}>
           <PriceChart pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} />
+        </View>
+
+        <View style={styles.card}>
+          <ExplainTradeCard pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} />
         </View>
 
         <SignalsList
