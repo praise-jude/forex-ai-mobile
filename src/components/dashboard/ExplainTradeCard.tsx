@@ -7,7 +7,8 @@ import { usePolling } from "@/lib/api/usePolling";
 import { formatPrice } from "@/lib/api/format";
 import { describeNoTradeReason } from "@/lib/api/noTradeReason";
 import { explainTrade, type ExplainCandle, type ExplainTrade } from "@/lib/market/tradeExplainer";
-import type { Pair, PositionsResponse, PredictionUpdate, Timeframe } from "@/lib/api/types";
+import type { DurationStats, Pair, PositionsResponse, PredictionUpdate, Timeframe } from "@/lib/api/types";
+import { TIMEFRAME_MS } from "@/lib/api/timeframes";
 import { DashboardColors } from "@/constants/dashboardColors";
 
 // Only CLOSED candles are read, so a slow poll is enough.
@@ -38,6 +39,14 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
     isFocused && modes.yesterday
   );
   const { data: positionsData } = usePolling(() => api.get<PositionsResponse>("/api/positions"), 5000, isFocused);
+  const { data: durationStats } = usePolling(
+    () => api.get<DurationStats>(`/api/trade-journal/duration?pair=${encodeURIComponent(pair)}&timeframe=${timeframe}`),
+    DAILY_POLL_MS,
+    isFocused
+  );
+  const tp = durationStats?.takeProfit;
+  const pastTargetDuration =
+    tp?.status === "calibrated" && tp.p25Ms !== null && tp.p75Ms !== null ? { loMs: tp.p25Ms, hiMs: tp.p75Ms, sampleSize: tp.sampleSize } : null;
 
   const matching = prediction && prediction.pair === pair && prediction.timeframe === timeframe ? prediction : null;
   const position = positionsData?.positions.find((p) => p.pair === pair && p.takeProfit !== undefined);
@@ -65,9 +74,13 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
             noTradeReason,
             dailyCandles: modes.yesterday ? (dailyData?.candles ?? null) : null,
             format: (p) => formatPrice(pair, p),
+            barMs: TIMEFRAME_MS[timeframe],
+            pastTargetDuration,
           })
         : null,
-    [candleData, trade, matching, noTradeReason, dailyData, modes.yesterday, pair]
+    // pastTargetDuration is rebuilt each render from durationStats, so key on that instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [candleData, trade, matching, noTradeReason, dailyData, modes.yesterday, pair, timeframe, durationStats]
   );
 
   const t = e?.trade ?? null;
@@ -109,6 +122,8 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
                 <Text style={styles.value}>{t.confidence === null ? "not scored (open)" : `${t.confidence}%`}</Text>
               </Text>
               {modes.explain && trade && <PathSketch trade={trade} />}
+              {modes.explain && e.timing && <Section title="Path from A to B (estimate)" text={e.timing.text} />}
+              {modes.explain && e.afterTarget && <Section title="After B" text={e.afterTarget} />}
             </View>
           ) : (
             <View style={styles.noTrade}>
