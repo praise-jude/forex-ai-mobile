@@ -1,12 +1,13 @@
 import { Fragment, memo, useMemo, useState } from "react";
 import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Line, Polyline, Rect } from "react-native-svg";
+import Svg, { Circle, Line, Polyline, Rect } from "react-native-svg";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
 import { formatDurationRange, formatPrice } from "@/lib/api/format";
 import type { Candle, DurationStats, OpenPosition, Pair, PositionsResponse, PredictionUpdate, Signal, Timeframe } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
+import { analysedCandles, estimateBarsToTarget } from "@/lib/market/tradeExplainer";
 
 const POLL_INTERVAL_MS = 5000;
 // Real closed-trade duration data changes only when a trade closes -- far rarer than
@@ -37,6 +38,10 @@ const MAX_CANDLES = 60;
 // forex-ai's PriceChart.tsx comment on FORECAST_BAR_SPACING for why the spacing itself
 // carries no time-prediction meaning.
 const FORECAST_BAR_SPACING = 3;
+// Cap on how many empty future slots the A -> B path may reserve, so a far target can't
+// squeeze the real candles into slivers.
+const MAX_FUTURE_SLOTS = 20;
+const ANALYSED_DOT_COLOR = "#fbbf24";
 
 export function PriceChart({ pair, timeframe, prediction }: { pair: Pair; timeframe: Timeframe; prediction: PredictionUpdate | null }) {
   const api = useApi();
@@ -166,7 +171,20 @@ const CandleChart = memo(function CandleChart({
   const low = Math.min(...candles.map((c) => c.low), ...annotationPrices);
   const range = Math.max(high - low, 1e-9);
 
-  const slotWidth = plotWidth / candles.length;
+  // Mirrors forex-ai's web chart with Explain on: B sits at the estimated time to reach it
+  // (tradeExplainer's estimateBarsToTarget -- the same figure the Explain card states), and
+  // empty slots are reserved to the right so the path never runs over the price labels.
+  const futureBars = (from: number, to: number) =>
+    Math.min(MAX_FUTURE_SLOTS, Math.max(1, estimateBarsToTarget(candles, from, to) ?? FORECAST_BAR_SPACING));
+  const pathEnd = showingPosition
+    ? openPosition.takeProfit !== undefined
+      ? futureBars(candles[candles.length - 1].close, openPosition.takeProfit)
+      : 0
+    : signal
+      ? futureBars(candles[candles.length - 1].close, signal.takeProfit)
+      : 0;
+  const tp2Bars = !showingPosition && signal ? Math.min(MAX_FUTURE_SLOTS, Math.max(pathEnd + 1, futureBars(candles[candles.length - 1].close, signal.takeProfit2))) : pathEnd;
+  const slotWidth = plotWidth / (candles.length + tp2Bars);
   const bodyWidth = Math.max(slotWidth * 0.6, 1);
 
   function y(price: number): number {
@@ -210,7 +228,7 @@ const CandleChart = memo(function CandleChart({
     showingPosition && openPosition.takeProfit !== undefined
       ? [
           `${x(lastIndex)},${y(openPosition.openPrice)}`,
-          `${x(lastIndex + FORECAST_BAR_SPACING)},${y(openPosition.takeProfit)}`,
+          `${x(lastIndex + pathEnd)},${y(openPosition.takeProfit)}`,
         ].join(" ")
       : null;
 
@@ -219,10 +237,19 @@ const CandleChart = memo(function CandleChart({
     !showingPosition && signal
       ? [
           `${x(lastIndex)},${y(last.close)}`,
-          `${x(lastIndex + FORECAST_BAR_SPACING)},${y(signal.takeProfit)}`,
-          `${x(lastIndex + FORECAST_BAR_SPACING * 2)},${y(signal.takeProfit2)}`,
+          `${x(lastIndex + pathEnd)},${y(signal.takeProfit)}`,
+          `${x(lastIndex + tp2Bars)},${y(signal.takeProfit2)}`,
         ].join(" ")
       : null;
+
+  const entryPrice = showingPosition ? openPosition.openPrice : signal?.entry;
+  const targetPrice = showingPosition ? openPosition.takeProfit : signal?.takeProfit;
+  const pathColor = showingPosition ? positionPathColor : forecastColor;
+  const pointA = entryPrice !== undefined && targetPrice !== undefined ? { x: x(lastIndex), y: y(entryPrice) } : null;
+  const pointB = pointA && targetPrice !== undefined ? { x: x(lastIndex + pathEnd), y: y(targetPrice) } : null;
+  // Same numbered candles as the web chart / Explain card's lessons (1 = oldest).
+  const firstAnalysed = candles.length - 1 - analysedCandles(candles).length;
+  const numbered = analysedCandles(candles).map((c, i) => ({ n: i + 1, x: x(firstAnalysed + i), y: y(c.high) - 9 }));
 
   return (
     <View style={{ width, height }}>
@@ -265,7 +292,17 @@ const CandleChart = memo(function CandleChart({
         ))}
         {positionPoints && <Polyline points={positionPoints} fill="none" stroke={positionPathColor} strokeWidth={2} />}
         {forecastPoints && <Polyline points={forecastPoints} fill="none" stroke={forecastColor} strokeWidth={2} strokeDasharray="1,3" />}
+        {numbered.map((d) => (
+          <Circle key={`n${d.n}`} cx={d.x} cy={d.y} r={Math.min(5, Math.max(3, slotWidth * 0.35))} fill={ANALYSED_DOT_COLOR} />
+        ))}
+        {pointA && <Circle cx={pointA.x} cy={pointA.y} r={4} fill={DashboardColors.textSecondary} />}
+        {pointB && <Circle cx={pointB.x} cy={pointB.y} r={4} fill={pathColor} />}
       </Svg>
+      {numbered.map((d) => (
+        <PointLabel key={`nl${d.n}`} x={d.x} y={d.y - 16} text={String(d.n)} color={ANALYSED_DOT_COLOR} />
+      ))}
+      {pointA && <PointLabel x={pointA.x} y={pointA.y + 5} text="A" color={DashboardColors.textPrimary} />}
+      {pointB && <PointLabel x={pointB.x} y={pointB.y - 18} text="B" color={pathColor} />}
       {/* Plain RN <Text> overlay for axis labels -- react-native-svg's own <Text> needs
           its own font-loading path, which these small price labels don't need. */}
       <SvgLabel x={width - padding.right + 4} y={y(high)} text={formatPrice(pair, high)} />
@@ -277,6 +314,11 @@ const CandleChart = memo(function CandleChart({
     </View>
   );
 });
+
+/** A small centered letter/number over a chart point (A, B, candle numbers). */
+function PointLabel({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
+  return <Text style={[styles.pointLabel, { position: "absolute", left: x - 6, top: y, color }]}>{text}</Text>;
+}
 
 function SvgLabel({ x, y, text, highlight }: { x: number; y: number; text: string; highlight?: boolean }) {
   return (
@@ -307,5 +349,6 @@ const styles = StyleSheet.create({
   },
   placeholder: { color: DashboardColors.textMuted, fontSize: 12 },
   axisLabel: { fontSize: 10, color: DashboardColors.textSecondary },
+  pointLabel: { width: 12, textAlign: "center", fontSize: 10, fontWeight: "800" },
   forecastBadge: { marginTop: 6, fontSize: 10, color: DashboardColors.textMuted },
 });
