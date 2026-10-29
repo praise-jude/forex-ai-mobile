@@ -10,7 +10,7 @@ import { DashboardColors } from "@/constants/dashboardColors";
 const POLICY_POLL_MS = 30_000;
 
 /**
- * Mirrors forex-ai's web ManualIdeasPanel.tsx -- SMC setups from 65% up to the autopilot's
+ * Mirrors forex-ai's web ManualIdeasPanel.tsx -- SMC setups from 60% up to the autopilot's
  * own floor, which the autopilot will not trade. "Load" hands the pair/direction to the
  * Manual trade section (via onLoad); nothing is placed until the operator taps Place.
  */
