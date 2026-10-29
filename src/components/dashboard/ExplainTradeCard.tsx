@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
+import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from "react-native-svg";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
@@ -121,7 +121,7 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
                 Risk/Reward <Text style={styles.value}>{t.riskReward ?? "—"}</Text>   Confidence{" "}
                 <Text style={styles.value}>{t.confidence === null ? "not scored (open)" : `${t.confidence}%`}</Text>
               </Text>
-              {modes.explain && trade && <PathSketch trade={trade} />}
+              {modes.explain && trade && <PathSketch trade={trade} format={(p) => formatPrice(pair, p)} />}
               {modes.explain && e.timing && <Section title="Path from A to B (estimate)" text={e.timing.text} />}
               {modes.explain && e.afterTarget && <Section title="After B" text={e.afterTarget} />}
             </View>
@@ -148,6 +148,7 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
                     confidence: null,
                     confluences: [],
                   }}
+                  format={(p) => formatPrice(pair, p)}
                 />
               )}
               <Text style={styles.body}>{e.nextMove.text}</Text>
@@ -210,34 +211,59 @@ function Section({ title, text, color }: { title: string; text: string; color?: 
 }
 
 /** Scale-correct A -> B sketch with SL, same idea as web's TradeDiagram. */
-function PathSketch({ trade }: { trade: ExplainTrade }) {
-  const w = 220;
-  const h = 90;
+/** Scale-correct A -> B sketch with SL and labelled levels, same as web's TradeDiagram. */
+function PathSketch({ trade, format }: { trade: ExplainTrade; format: (p: number) => string }) {
+  const w = 300;
+  const h = 100;
+  const pathEnd = 170;
   const levels = [trade.entry, trade.takeProfit, ...(trade.stopLoss !== null ? [trade.stopLoss] : [])];
   const hi = Math.max(...levels);
   const lo = Math.min(...levels);
-  const y = (p: number) => (hi === lo ? h / 2 : 10 + ((hi - p) / (hi - lo)) * (h - 20));
+  const y = (p: number) => (hi === lo ? h / 2 : 12 + ((hi - p) / (hi - lo)) * (h - 24));
   const color = trade.direction === "long" ? DashboardColors.emerald : DashboardColors.rose;
   const ay = y(trade.entry);
   const by = y(trade.takeProfit);
+  const ax = 22;
   const points = [
-    [20, ay],
-    [70, ay + (by - ay) * 0.35],
-    [105, ay + (by - ay) * 0.25],
-    [150, ay + (by - ay) * 0.7],
-    [170, ay + (by - ay) * 0.6],
-    [200, by],
+    [ax, ay],
+    [ax + 40, ay + (by - ay) * 0.35],
+    [ax + 70, ay + (by - ay) * 0.25],
+    [ax + 110, ay + (by - ay) * 0.7],
+    [ax + 128, ay + (by - ay) * 0.6],
+    [pathEnd - 6, by],
   ]
     .map(([px, py]) => `${px},${py}`)
     .join(" ");
+  // Small arrowhead at B pointing the way the trade moves.
+  const tip = by > ay ? `${pathEnd},${by} ${pathEnd - 9},${by - 7} ${pathEnd - 3},${by - 9}` : `${pathEnd},${by} ${pathEnd - 9},${by + 7} ${pathEnd - 3},${by + 9}`;
+  const label = { fontSize: 10, fontWeight: "600" as const };
   return (
     <Svg width={w} height={h}>
-      <Line x1={10} x2={w - 10} y1={ay} y2={ay} stroke={DashboardColors.textMuted} strokeDasharray="4 3" />
-      <Line x1={10} x2={w - 10} y1={by} y2={by} stroke={DashboardColors.emerald} strokeDasharray="4 3" opacity={0.6} />
-      {trade.stopLoss !== null && <Line x1={10} x2={w - 10} y1={y(trade.stopLoss)} y2={y(trade.stopLoss)} stroke={DashboardColors.rose} strokeDasharray="4 3" opacity={0.7} />}
+      <Line x1={10} x2={pathEnd + 10} y1={ay} y2={ay} stroke={DashboardColors.textMuted} strokeDasharray="4 3" />
+      <Line x1={10} x2={pathEnd + 10} y1={by} y2={by} stroke={DashboardColors.emerald} strokeDasharray="4 3" opacity={0.6} />
+      {trade.stopLoss !== null && (
+        <Line x1={10} x2={pathEnd + 10} y1={y(trade.stopLoss)} y2={y(trade.stopLoss)} stroke={DashboardColors.rose} strokeDasharray="4 3" opacity={0.7} />
+      )}
       <Polyline points={points} fill="none" stroke={color} strokeWidth={2} />
-      <Circle cx={20} cy={ay} r={4} fill={DashboardColors.textSecondary} />
-      <Circle cx={200} cy={by} r={4} fill={color} />
+      <Polygon points={tip} fill={color} />
+      <Circle cx={ax} cy={ay} r={4} fill={DashboardColors.textSecondary} />
+      <SvgText x={4} y={ay + 4} fill={DashboardColors.textPrimary} {...label} fontWeight="800">
+        A
+      </SvgText>
+      <SvgText x={pathEnd + 4} y={by - 6} fill={color} {...label} fontWeight="800">
+        B
+      </SvgText>
+      <SvgText x={pathEnd + 16} y={ay + 4} fill={DashboardColors.textSecondary} {...label}>
+        Entry {format(trade.entry)}
+      </SvgText>
+      <SvgText x={pathEnd + 16} y={by + 4} fill={DashboardColors.emerald} {...label}>
+        TP {format(trade.takeProfit)}
+      </SvgText>
+      {trade.stopLoss !== null && (
+        <SvgText x={pathEnd + 16} y={y(trade.stopLoss) + 4} fill={DashboardColors.rose} {...label}>
+          SL {format(trade.stopLoss)}
+        </SvgText>
+      )}
     </Svg>
   );
 }
