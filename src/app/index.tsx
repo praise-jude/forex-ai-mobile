@@ -42,6 +42,7 @@ import { PositionsList } from "@/components/dashboard/PositionsList";
 import { OnDemandSignalCheck } from "@/components/dashboard/OnDemandSignalCheck";
 import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboard/ManualTradeCheck";
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
+import type { ManualPlan } from "@/lib/market/manualPlan";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
 import { VoiceAssistantPanel } from "@/components/dashboard/VoiceAssistantPanel";
 import { DisclaimerFooter } from "@/components/dashboard/DisclaimerFooter";
@@ -284,6 +285,15 @@ export default function DashboardScreen() {
   }, []);
   const selectedPrediction = predictions[selectedPair]?.[selectedTimeframe] ?? null;
 
+  // ManualTradeCheck's in-progress plan, drawn on the chart and explained before placing;
+  // "Show on chart" selects its pair and scrolls up to the chart. Mirrors web Dashboard.
+  const [manualPlan, setManualPlan] = useState<ManualPlan | null>(null);
+  const chartY = useRef(0);
+  const showPlanOnChart = useCallback((pair: Pair) => {
+    setSelectedPair(pair);
+    scrollRef.current?.scrollTo({ y: Math.max(0, chartY.current - 12), animated: true });
+  }, []);
+
   const dismissToast = useCallback((key: string) => {
     setToasts((prev) => prev.filter((t) => t.key !== key));
   }, []);
@@ -424,12 +434,18 @@ export default function DashboardScreen() {
 
         <PredictionCard update={selectedPrediction} timeframe={selectedTimeframe} />
 
-        <View style={styles.card}>
-          <PriceChart pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} />
+        <View style={styles.card} onLayout={(e) => (chartY.current = e.nativeEvent.layout.y)}>
+          <PriceChart pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} plan={manualPlan} />
         </View>
 
         <View style={styles.card}>
-          <ExplainTradeCard pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} />
+          <ExplainTradeCard
+            pair={selectedPair}
+            timeframe={selectedTimeframe}
+            prediction={selectedPrediction}
+            plan={manualPlan}
+            onTryManual={loadManualIdea}
+          />
         </View>
 
         <SignalsList
@@ -451,7 +467,7 @@ export default function DashboardScreen() {
         <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
 
         <View onLayout={(e) => (manualTradeY.current = e.nativeEvent.layout.y)}>
-          <ManualTradeCheck prefill={manualPrefill} />
+          <ManualTradeCheck prefill={manualPrefill} onPlanChange={setManualPlan} onShowOnChart={showPlanOnChart} />
         </View>
 
         <DisclaimerFooter />

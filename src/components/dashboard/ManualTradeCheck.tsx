@@ -17,6 +17,7 @@ import { formatPrice } from "@/lib/api/format";
 import { describeExecuteResponse } from "./TradeProposalCard";
 import { buildConfirmPhrase } from "@/lib/voice/grammar";
 import { DashboardColors } from "@/constants/dashboardColors";
+import type { ManualPlan } from "@/lib/market/manualPlan";
 
 interface ManualSignalResponse {
   signal?: Signal;
@@ -162,7 +163,17 @@ export interface ManualTradePrefill {
   nonce: number;
 }
 
-export function ManualTradeCheck({ prefill }: { prefill?: ManualTradePrefill | null } = {}) {
+export function ManualTradeCheck({
+  prefill,
+  onPlanChange,
+  onShowOnChart,
+}: {
+  prefill?: ManualTradePrefill | null;
+  /** Receives the complete plan (or null) so the chart and Explain card can show it before placing. */
+  onPlanChange?: (plan: ManualPlan | null) => void;
+  /** "Show on chart (A -> B)" -- the dashboard selects the pair and scrolls to the chart. */
+  onShowOnChart?: (pair: Pair) => void;
+} = {}) {
   const api = useApi();
   const { serverUrl, authHeader } = useSettings();
   const [pair, setPair] = useState<Pair>(PAIRS[0]);
@@ -293,6 +304,16 @@ export function ManualTradeCheck({ prefill }: { prefill?: ManualTradePrefill | n
       ? describeManualTradePlan(pair, direction, entry, Number(stopLoss), Number(takeProfit))
       : null;
 
+  // Publishes the plan for the chart (A -> B with SL) and the Explain card, mirroring
+  // web ManualTradeWidget's MANUAL_PLAN_EVENT. Cleared whenever it isn't complete.
+  const stopLossNum = Number(stopLoss);
+  const takeProfitNum = Number(takeProfit);
+  const planComplete = entry !== null && stopLoss !== "" && takeProfit !== "" && Number.isFinite(stopLossNum) && Number.isFinite(takeProfitNum);
+  useEffect(() => {
+    onPlanChange?.(planComplete ? { pair, direction, entry: entry as number, stopLoss: stopLossNum, takeProfit: takeProfitNum, confidence } : null);
+  }, [onPlanChange, planComplete, pair, direction, entry, stopLossNum, takeProfitNum, confidence]);
+  useEffect(() => () => onPlanChange?.(null), [onPlanChange]);
+
   // Real, live confidence for this exact pair/direction -- informational only, never
   // disables the button (see MIN_CONFIDENCE_TO_PLACE_MANUAL's own comment above). Null
   // means no engine currently has a qualifying signal this direction at all.
@@ -384,7 +405,14 @@ export function ManualTradeCheck({ prefill }: { prefill?: ManualTradePrefill | n
       })()}
 
       {planText ? (
-        <Text style={styles.planText}>{planText}</Text>
+        <View style={{ gap: 8 }}>
+          <Text style={styles.planText}>{planText}</Text>
+          {onShowOnChart && (
+            <Pressable style={styles.showOnChart} onPress={() => onShowOnChart(pair)}>
+              <Text style={styles.showOnChartText}>Show on chart (A → B)</Text>
+            </Pressable>
+          )}
+        </View>
       ) : (
         <Text style={styles.hintText}>Stop-loss and take-profit below are AI-suggested from this pair&rsquo;s recent volatility.</Text>
       )}
@@ -485,6 +513,8 @@ const styles = StyleSheet.create({
   directionButtonTextSelected: { color: "#fff" },
   priceText: { fontSize: 12, color: DashboardColors.textMuted },
   priceValue: { fontWeight: "700", color: DashboardColors.textPrimary },
+  showOnChart: { alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderColor: "rgba(14,165,233,0.45)", backgroundColor: "rgba(14,165,233,0.12)", paddingHorizontal: 12, paddingVertical: 7 },
+  showOnChartText: { fontSize: 12, fontWeight: "700", color: "#7dd3fc" },
   planText: {
     fontSize: 13,
     color: DashboardColors.sky,

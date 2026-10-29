@@ -8,6 +8,7 @@ import { formatDurationRange, formatPrice } from "@/lib/api/format";
 import type { Candle, DurationStats, OpenPosition, Pair, PositionsResponse, PredictionUpdate, Signal, Timeframe } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
 import { analysedCandles, estimateBarsToTarget, estimateNextMove } from "@/lib/market/tradeExplainer";
+import type { ManualPlan } from "@/lib/market/manualPlan";
 
 const POLL_INTERVAL_MS = 5000;
 // Real closed-trade duration data changes only when a trade closes -- far rarer than
@@ -43,7 +44,18 @@ const FORECAST_BAR_SPACING = 3;
 const MAX_FUTURE_SLOTS = 20;
 const ANALYSED_DOT_COLOR = "#fbbf24";
 
-export function PriceChart({ pair, timeframe, prediction }: { pair: Pair; timeframe: Timeframe; prediction: PredictionUpdate | null }) {
+export function PriceChart({
+  pair,
+  timeframe,
+  prediction,
+  plan = null,
+}: {
+  pair: Pair;
+  timeframe: Timeframe;
+  prediction: PredictionUpdate | null;
+  /** ManualTradeCheck's in-progress plan -- drawn as A -> B with SL when it's for this pair. */
+  plan?: ManualPlan | null;
+}) {
   const api = useApi();
   const [width, setWidth] = useState(0);
   // Gated on tab focus -- the Dashboard tab stays mounted under NativeTabs even while
@@ -95,6 +107,21 @@ export function PriceChart({ pair, timeframe, prediction }: { pair: Pair; timefr
     [rawSignal?.id]
   );
 
+  // A manual plan reuses the solid A -> B position path (a real open position always wins).
+  // Only the fields CandleChart reads are filled in (openedAt is unused: this chart's
+  // x-axis is index-based, A always sits on the last candle); a stable key keeps
+  // CandleChart's memo from redrawing on every parent render.
+  const planForPair = !openPosition && plan && plan.pair === pair ? plan : null;
+  const planKey = planForPair ? `${planForPair.direction}:${planForPair.entry}:${planForPair.stopLoss}:${planForPair.takeProfit}` : null;
+  const planPosition = useMemo(
+    () =>
+      planForPair
+        ? ({ pair, direction: planForPair.direction, openPrice: planForPair.entry, stopLoss: planForPair.stopLoss, takeProfit: planForPair.takeProfit, openedAt: 0 } as OpenPosition)
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on planKey on purpose (see above).
+    [planKey, pair]
+  );
+
   return (
     <View>
       <View style={styles.headerRow}>
@@ -105,7 +132,7 @@ export function PriceChart({ pair, timeframe, prediction }: { pair: Pair; timefr
         {candles.length === 0 || width === 0 ? (
           <Text style={styles.placeholder}>{error ? error : "Loading candles…"}</Text>
         ) : (
-          <CandleChart candles={candles} pair={pair} width={width} height={CHART_HEIGHT} signal={signal} openPosition={openPosition} />
+          <CandleChart candles={candles} pair={pair} width={width} height={CHART_HEIGHT} signal={signal} openPosition={openPosition ?? planPosition} />
         )}
       </View>
       {/* An open position for this pair always wins over the prediction-based forecast
@@ -117,6 +144,8 @@ export function PriceChart({ pair, timeframe, prediction }: { pair: Pair; timefr
           <Text style={styles.forecastBadge}>LIVE POSITION &middot; ENTRY &rarr; TARGET</Text>
           <Text style={styles.forecastBadge}>{describeDurationStats(durationStats)}</Text>
         </>
+      ) : planPosition ? (
+        <Text style={[styles.forecastBadge, { color: "#7dd3fc" }]}>MANUAL PLAN &middot; A &rarr; B &middot; NOT PLACED YET</Text>
       ) : (
         signal && (
           <>

@@ -10,6 +10,7 @@ import { explainTrade, type ExplainCandle, type ExplainTrade } from "@/lib/marke
 import type { DurationStats, Pair, PositionsResponse, PredictionUpdate, Timeframe } from "@/lib/api/types";
 import { TIMEFRAME_MS } from "@/lib/api/timeframes";
 import { DashboardColors } from "@/constants/dashboardColors";
+import type { ManualPlan } from "@/lib/market/manualPlan";
 
 // Only CLOSED candles are read, so a slow poll is enough.
 const CANDLES_POLL_MS = 15_000;
@@ -23,7 +24,21 @@ const DAILY_POLL_MS = 5 * 60_000;
  * explanatory -- autopilot is unaffected. An open position on the pair wins over a
  * fresh signal, same as the chart.
  */
-export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; timeframe: Timeframe; prediction: PredictionUpdate | null }) {
+export function ExplainTradeCard({
+  pair,
+  timeframe,
+  prediction,
+  plan = null,
+  onTryManual,
+}: {
+  pair: Pair;
+  timeframe: Timeframe;
+  prediction: PredictionUpdate | null;
+  /** ManualTradeCheck's in-progress plan -- explained when it's for this pair. */
+  plan?: ManualPlan | null;
+  /** "Try this in Manual trade" on the possible next move -- loads pair/direction into ManualTradeCheck. */
+  onTryManual?: (pair: Pair, direction: "long" | "short") => void;
+}) {
   const api = useApi();
   const isFocused = useIsFocused();
   const [modes, setModes] = useState({ explain: true, learning: false, yesterday: false });
@@ -55,12 +70,16 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
     if (position && position.takeProfit !== undefined) {
       return { kind: "position", direction: position.direction, entry: position.openPrice, stopLoss: position.stopLoss ?? null, takeProfit: position.takeProfit, confidence: null, confluences: [] };
     }
+    // The operator's own plan beats a passive signal: it's what they're about to place.
+    if (plan && plan.pair === pair) {
+      return { kind: "plan", direction: plan.direction, entry: plan.entry, stopLoss: plan.stopLoss, takeProfit: plan.takeProfit, confidence: plan.confidence, confluences: [] };
+    }
     if (matching?.evaluation.status === "signal") {
       const s = matching.evaluation.signal;
       return { kind: "signal", direction: s.direction, entry: s.entry, stopLoss: s.stopLoss, takeProfit: s.takeProfit, confidence: s.confidence, confluences: s.confluences };
     }
     return null;
-  }, [position, matching]);
+  }, [position, plan, pair, matching]);
 
   const noTradeReason = matching?.evaluation.status === "no_trade" ? describeNoTradeReason(matching.evaluation.reason, matching.regime) : null;
 
@@ -111,7 +130,7 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
                 </Text>
               )}
               <Text style={[styles.direction, { color: isLong ? DashboardColors.emerald : DashboardColors.rose }]}>
-                {isLong ? "BUY" : "SELL"} {t.kind === "position" ? "(open position)" : "(signal)"}
+                {isLong ? "BUY" : "SELL"} {t.kind === "position" ? "(open position)" : t.kind === "plan" ? "(your manual plan — not placed yet)" : "(signal)"}
               </Text>
               <Text style={styles.levels}>
                 A · Entry <Text style={styles.value}>{t.a}</Text>   B · TP <Text style={[styles.value, { color: DashboardColors.emerald }]}>{t.b}</Text>   SL{" "}
@@ -152,6 +171,13 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
                 />
               )}
               <Text style={styles.body}>{e.nextMove.text}</Text>
+              {e.nextMove.lean !== "unclear" && onTryManual && (
+                <Pressable style={styles.tryButton} onPress={() => onTryManual(pair, e.nextMove!.lean === "up" ? "long" : "short")}>
+                  <Text style={styles.tryButtonText}>
+                    Try this in Manual trade ({e.nextMove.lean === "up" ? "BUY" : "SELL"} {pair})
+                  </Text>
+                </Pressable>
+              )}
             </View>
           )}
 
@@ -289,6 +315,8 @@ const styles = StyleSheet.create({
   lessonDot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 1 },
   lessonNum: { fontSize: 11, fontWeight: "800", color: "#09090b" },
   nextMove: { borderRadius: 8, borderWidth: 1, borderColor: "rgba(245,158,11,0.35)", backgroundColor: DashboardColors.amberBg, padding: 10, gap: 6 },
+  tryButton: { alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderColor: "rgba(245,158,11,0.45)", paddingHorizontal: 12, paddingVertical: 7 },
+  tryButtonText: { fontSize: 12, fontWeight: "700", color: DashboardColors.amber },
   nextMoveTitle: { fontSize: 13, fontWeight: "700", color: DashboardColors.amber },
   footnote: { fontSize: 10, color: DashboardColors.textMuted },
 });
