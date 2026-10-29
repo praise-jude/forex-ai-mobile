@@ -974,6 +974,15 @@ export type AndroidReleaseResponse =
   | { ok: true; release: { versionCode: number; appVersion: string; completedAt: string; url: string } }
   | { ok: false; reason: "not_configured" | "no_build" | "lookup_failed" };
 
+/** forex-ai's /api/why-no-trade (lib/market/tradingReadiness.ts). */
+export interface TradingReadinessResponse {
+  ready: boolean;
+  items: { ok: boolean; label: string; fix: string | null }[];
+  pairs: { pair: Pair; lines: string[] }[];
+  recentAttempts: string[];
+  checkedAt: number;
+}
+
 export type DevicePlatform = "ios" | "android" | "web";
 
 export interface PushDevice {

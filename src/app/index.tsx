@@ -30,6 +30,7 @@ import { MarketSessionsPanel } from "@/components/dashboard/MarketSessionsPanel"
 import { RiskGuardianBanner } from "@/components/dashboard/RiskGuardianBanner";
 import { DegradedModeBanner } from "@/components/dashboard/DegradedModeBanner";
 import { UpdateAvailableBanner } from "@/components/dashboard/UpdateAvailableBanner";
+import { WhyNoTradeButton } from "@/components/dashboard/WhyNoTradeButton";
 import { Watchlist } from "@/components/dashboard/Watchlist";
 import { PriceChart } from "@/components/dashboard/PriceChart";
 import { ExplainTradeCard } from "@/components/dashboard/ExplainTradeCard";
@@ -401,6 +402,8 @@ export default function DashboardScreen() {
         </View>
 
         {snapshotError && <Text style={styles.errorBanner}>{snapshotError}</Text>}
+
+        <WhyNoTradeButton />
 
         <DegradedModeBanner />
 
