@@ -796,6 +796,8 @@ export interface NotificationPrefs {
    * (10/20/30) toward calibration -- purely informational progress toward data that
    * isn't wired into sizing until it clears that bar. Defaults ON. */
   calibrationUpdates: boolean;
+  /** Rings the phone with its own tune when a manual trade idea appears (forex-ai's manualIdeaAlerts.ts). */
+  manualIdeas: boolean;
   minConfidence: number;
 }
 
@@ -814,6 +816,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   autopilotBlocked: true,
   sessionAlerts: true,
   calibrationUpdates: true,
+  manualIdeas: true,
   minConfidence: 80,
 };
 

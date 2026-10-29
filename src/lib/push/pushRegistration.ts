@@ -35,6 +35,18 @@ export async function registerForPushNotificationsAsync(): Promise<PushTokenResu
       // a signal/trade notification should genuinely ring, not just vibrate silently.
       sound: "default",
     });
+    // Its own channel and tune for manual trade ideas (forex-ai's manualIdeaAlerts.ts sends
+    // channelId "manual-ideas" + sound "manual_idea.wav") -- Android plays the CHANNEL's
+    // sound, so a distinct ringtone needs a distinct channel. MAX importance so it rings
+    // and pops up even while the operator is in another app.
+    await Notifications.setNotificationChannelAsync("manual-ideas", {
+      name: "Manual trade ideas",
+      description: "Rings when a setup is ready for you to place manually (below the autopilot's floor).",
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 400, 200, 400, 200, 400],
+      lightColor: "#F59E0B",
+      sound: "manual_idea.wav",
+    });
   }
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();

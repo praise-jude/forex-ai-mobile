@@ -157,6 +157,12 @@ function NotificationSettingsSection() {
         disabled={disabled}
       />
       <ToggleRow
+        label="Manual trade ideas (rings with its own tune)"
+        value={prefs?.manualIdeas ?? true}
+        onChange={(v) => setPref("manualIdeas", v)}
+        disabled={disabled}
+      />
+      <ToggleRow
         label="Killzone opened/closed"
         value={prefs?.sessionAlerts ?? true}
         onChange={(v) => setPref("sessionAlerts", v)}
