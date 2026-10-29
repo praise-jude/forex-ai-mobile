@@ -132,6 +132,28 @@ export function ExplainTradeCard({ pair, timeframe, prediction }: { pair: Pair; 
             </View>
           )}
 
+          {modes.explain && e.nextMove && (
+            <View style={styles.nextMove}>
+              <Text style={styles.nextMoveTitle}>
+                Possible next move{e.nextMove.lean === "up" ? ": UP ▲" : e.nextMove.lean === "down" ? ": DOWN ▼" : ""} (candle read, not a signal)
+              </Text>
+              {e.nextMove.lean !== "unclear" && (
+                <PathSketch
+                  trade={{
+                    kind: "plan",
+                    direction: e.nextMove.lean === "up" ? "long" : "short",
+                    entry: e.nextMove.entry,
+                    stopLoss: e.nextMove.stop,
+                    takeProfit: e.nextMove.target,
+                    confidence: null,
+                    confluences: [],
+                  }}
+                />
+              )}
+              <Text style={styles.body}>{e.nextMove.text}</Text>
+            </View>
+          )}
+
           {modes.explain && (
             <View style={{ gap: 8 }}>
               <Section title="Trend direction" text={e.trend} />
@@ -240,5 +262,7 @@ const styles = StyleSheet.create({
   lesson: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   lessonDot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 1 },
   lessonNum: { fontSize: 11, fontWeight: "800", color: "#09090b" },
+  nextMove: { borderRadius: 8, borderWidth: 1, borderColor: "rgba(245,158,11,0.35)", backgroundColor: DashboardColors.amberBg, padding: 10, gap: 6 },
+  nextMoveTitle: { fontSize: 13, fontWeight: "700", color: DashboardColors.amber },
   footnote: { fontSize: 10, color: DashboardColors.textMuted },
 });

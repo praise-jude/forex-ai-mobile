@@ -7,7 +7,7 @@ import { usePolling } from "@/lib/api/usePolling";
 import { formatDurationRange, formatPrice } from "@/lib/api/format";
 import type { Candle, DurationStats, OpenPosition, Pair, PositionsResponse, PredictionUpdate, Signal, Timeframe } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
-import { analysedCandles, estimateBarsToTarget } from "@/lib/market/tradeExplainer";
+import { analysedCandles, estimateBarsToTarget, estimateNextMove } from "@/lib/market/tradeExplainer";
 
 const POLL_INTERVAL_MS = 5000;
 // Real closed-trade duration data changes only when a trade closes -- far rarer than
@@ -160,13 +160,20 @@ const CandleChart = memo(function CandleChart({
   // The real entry/SL/TP/zone levels are folded into the visible price range so the
   // annotation lines and forecast curve are never clipped above/below the candles --
   // never fabricated, just widening the same real high/low the candles already set.
+  // No position or signal: the candles' own possible next move (tradeExplainer's
+  // estimateNextMove -- the same one the Explain card describes), drawn dotted as A? -> B?.
+  const nextMove = !showingPosition && !signal ? estimateNextMove(candles) : null;
+  const move = nextMove && nextMove.lean !== "unclear" ? nextMove : null;
+
   const annotationPrices = showingPosition
     ? [openPosition.openPrice, openPosition.stopLoss, openPosition.takeProfit].filter((p): p is number => p !== undefined)
     : signal
       ? [signal.entry, signal.stopLoss, signal.takeProfit, signal.takeProfit2, signal.zoneTop, signal.zoneBottom].filter(
           (p): p is number => p !== undefined
         )
-      : [];
+      : move
+        ? [move.target, move.stop]
+        : [];
   const high = Math.max(...candles.map((c) => c.high), ...annotationPrices);
   const low = Math.min(...candles.map((c) => c.low), ...annotationPrices);
   const range = Math.max(high - low, 1e-9);
@@ -182,7 +189,9 @@ const CandleChart = memo(function CandleChart({
       : 0
     : signal
       ? futureBars(candles[candles.length - 1].close, signal.takeProfit)
-      : 0;
+      : move
+        ? Math.min(MAX_FUTURE_SLOTS, move.bars)
+        : 0;
   const tp2Bars = !showingPosition && signal ? Math.min(MAX_FUTURE_SLOTS, Math.max(pathEnd + 1, futureBars(candles[candles.length - 1].close, signal.takeProfit2))) : pathEnd;
   const slotWidth = plotWidth / (candles.length + tp2Bars);
   const bodyWidth = Math.max(slotWidth * 0.6, 1);
@@ -215,7 +224,12 @@ const CandleChart = memo(function CandleChart({
           ...(signal.zoneTop !== undefined ? [{ price: signal.zoneTop, color: DashboardColors.sky, label: "Zone" }] : []),
           ...(signal.zoneBottom !== undefined ? [{ price: signal.zoneBottom, color: DashboardColors.sky, label: "Zone" }] : []),
         ]
-      : [];
+      : move
+        ? [
+            { price: move.target, color: DashboardColors.emerald, label: "B? next" },
+            { price: move.stop, color: DashboardColors.rose, label: "SL?" },
+          ]
+        : [];
 
   // Unlike forex-ai's web PriceChart.tsx (which plots Point A at the position's real
   // openedAt timestamp on a genuine time axis), this chart's x-axis is index-based, not
@@ -242,9 +256,9 @@ const CandleChart = memo(function CandleChart({
         ].join(" ")
       : null;
 
-  const entryPrice = showingPosition ? openPosition.openPrice : signal?.entry;
-  const targetPrice = showingPosition ? openPosition.takeProfit : signal?.takeProfit;
-  const pathColor = showingPosition ? positionPathColor : forecastColor;
+  const entryPrice = showingPosition ? openPosition.openPrice : (signal?.entry ?? move?.entry);
+  const targetPrice = showingPosition ? openPosition.takeProfit : (signal?.takeProfit ?? move?.target);
+  const pathColor = showingPosition ? positionPathColor : signal ? forecastColor : DashboardColors.amber;
   const pointA = entryPrice !== undefined && targetPrice !== undefined ? { x: x(lastIndex), y: y(entryPrice) } : null;
   const pointB = pointA && targetPrice !== undefined ? { x: x(lastIndex + pathEnd), y: y(targetPrice) } : null;
   // Same numbered candles as the web chart / Explain card's lessons (1 = oldest).
@@ -292,6 +306,15 @@ const CandleChart = memo(function CandleChart({
         ))}
         {positionPoints && <Polyline points={positionPoints} fill="none" stroke={positionPathColor} strokeWidth={2} />}
         {forecastPoints && <Polyline points={forecastPoints} fill="none" stroke={forecastColor} strokeWidth={2} strokeDasharray="1,3" />}
+        {move && (
+          <Polyline
+            points={`${x(lastIndex)},${y(move.entry)} ${x(lastIndex + pathEnd)},${y(move.target)}`}
+            fill="none"
+            stroke={DashboardColors.amber}
+            strokeWidth={2}
+            strokeDasharray="4,3"
+          />
+        )}
         {numbered.map((d) => (
           <Circle key={`n${d.n}`} cx={d.x} cy={d.y} r={Math.min(5, Math.max(3, slotWidth * 0.35))} fill={ANALYSED_DOT_COLOR} />
         ))}
