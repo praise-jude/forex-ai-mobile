@@ -171,6 +171,21 @@ function PositionRow({
     }
   }
 
+  // "Lock profit" (forex-ai's lib/market/profitGuard.ts): moves the stop loss to lock in
+  // half of the current open profit so the trade can't turn into a loss; TP untouched.
+  const [locking, setLocking] = useState(false);
+  async function lockProfit() {
+    setLocking(true);
+    try {
+      await api.post(`/api/positions/${encodeURIComponent(position.id)}/lock-profit`);
+      Alert.alert("Profit locked 🔒", `${position.pair}'s stop loss now locks in part of your profit — this trade can no longer turn into a loss.`);
+    } catch (err) {
+      Alert.alert(`Couldn't lock profit on ${position.pair}`, err instanceof Error ? err.message : "Network error — try again");
+    } finally {
+      setLocking(false);
+    }
+  }
+
   function confirmClose() {
     Alert.alert(
       `Close this ${position.pair} ${isLong ? "long" : "short"} now?`,
@@ -209,6 +224,11 @@ function PositionRow({
         </Text>
       </View>
       <View style={styles.closeRow}>
+        {inProfit && (
+          <Pressable disabled={locking} onPress={() => void lockProfit()} style={[styles.closeButton, styles.lockButton, locking && styles.disabled]}>
+            <Text style={[styles.closeButtonText, styles.lockButtonText]}>{locking ? "Locking…" : "🔒 Lock profit"}</Text>
+          </Pressable>
+        )}
         <Pressable onPress={adjusting ? () => setAdjusting(false) : openAdjustPanel} style={styles.closeButton}>
           <Text style={styles.closeButtonText}>{adjusting ? "Cancel" : "Adjust"}</Text>
         </Pressable>
@@ -383,6 +403,8 @@ export function PositionsList() {
 }
 
 const styles = StyleSheet.create({
+  lockButton: { borderColor: "rgba(52,211,153,0.45)", backgroundColor: "rgba(52,211,153,0.12)" },
+  lockButtonText: { color: DashboardColors.emerald },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   heading: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: DashboardColors.textMuted },
   tradesToday: { fontSize: 10, color: DashboardColors.textMuted },

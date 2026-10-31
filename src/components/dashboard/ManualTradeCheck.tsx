@@ -430,6 +430,20 @@ export function ManualTradeCheck({
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>Take-profit</Text>
           <TextInput value={takeProfit} onChangeText={setTakeProfit} keyboardType="numeric" placeholder="price" style={styles.fieldInput} />
+          {/* Quick TP: target at the same distance as the stop (1:1) -- reached far more
+              often, smaller wins. Mirrors forex-ai's ManualTradeWidget. */}
+          <Pressable
+            disabled={entry === null || stopLoss === "" || !Number.isFinite(Number(stopLoss))}
+            onPress={() => {
+              if (entry === null) return;
+              const distance = Math.abs(entry - Number(stopLoss));
+              if (!(distance > 0)) return;
+              setTakeProfit(formatPrice(pair, direction === "long" ? entry + distance : entry - distance));
+            }}
+            style={styles.quickTp}
+          >
+            <Text style={styles.quickTpText}>⚡ Quick TP 1:1</Text>
+          </Pressable>
         </View>
         <View style={styles.riskField}>
           <Text style={styles.fieldLabel}>Risk %</Text>
@@ -481,6 +495,8 @@ export function ManualTradeCheck({
 }
 
 const styles = StyleSheet.create({
+  quickTp: { marginTop: 6, alignSelf: "flex-start", borderRadius: 6, borderWidth: 1, borderColor: "rgba(245,158,11,0.45)", paddingHorizontal: 8, paddingVertical: 4 },
+  quickTpText: { fontSize: 11, fontWeight: "700", color: DashboardColors.amber },
   card: {
     borderRadius: 14,
     borderWidth: 1,
