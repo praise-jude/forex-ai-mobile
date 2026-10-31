@@ -201,6 +201,12 @@ function NotificationSettingsSection() {
         disabled={disabled}
       />
       <ToggleRow
+        label="News alerts (sudden moves, big news, morning brief)"
+        value={prefs?.newsAlerts ?? true}
+        onChange={(v) => setPref("newsAlerts", v)}
+        disabled={disabled}
+      />
+      <ToggleRow
         label="Killzone opened/closed"
         value={prefs?.sessionAlerts ?? true}
         onChange={(v) => setPref("sessionAlerts", v)}

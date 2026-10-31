@@ -798,6 +798,8 @@ export interface NotificationPrefs {
   calibrationUpdates: boolean;
   /** Rings the phone with its own tune when a manual trade idea appears (forex-ai's manualIdeaAlerts.ts). */
   manualIdeas: boolean;
+  /** Sudden price moves, big breaking news and the morning brief (forex-ai's marketNews.ts). */
+  newsAlerts: boolean;
   minConfidence: number;
 }
 
@@ -817,6 +819,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   sessionAlerts: true,
   calibrationUpdates: true,
   manualIdeas: true,
+  newsAlerts: true,
   minConfidence: 80,
 };
 
