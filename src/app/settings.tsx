@@ -86,6 +86,41 @@ function StepperRow({
   );
 }
 
+/** Rings this phone once via the server (forex-ai's sendTestPush) and shows Expo's real
+ * verdict -- delivered, or the exact reason it was refused -- so "notifications don't
+ * arrive" can be diagnosed from the phone itself. */
+function TestPushButton({ deviceId }: { deviceId: string }) {
+  const api = useApi();
+  const [state, setState] = useState<{ busy: boolean; result: { ok: boolean; stage: string; detail: string } | null; error: string | null }>({
+    busy: false,
+    result: null,
+    error: null,
+  });
+  async function run() {
+    setState({ busy: true, result: null, error: null });
+    try {
+      const result = await api.post<{ ok: boolean; stage: string; detail: string }>(`/api/devices/${encodeURIComponent(deviceId)}/test`);
+      setState({ busy: false, result, error: null });
+    } catch (err) {
+      setState({ busy: false, result: null, error: err instanceof Error ? err.message : "Request failed" });
+    }
+  }
+  return (
+    <View style={{ gap: 6, marginVertical: 6 }}>
+      <Pressable onPress={() => void run()} disabled={state.busy} style={styles.testPushButton}>
+        <Text style={styles.testPushButtonText}>{state.busy ? "Sending…" : "Send test notification"}</Text>
+      </Pressable>
+      {state.result && (
+        <Text style={state.result.ok ? styles.testOk : styles.testError}>
+          {state.result.ok ? "✓ " : "✗ "}
+          {state.result.detail}
+        </Text>
+      )}
+      {state.error && <Text style={styles.testError}>✗ {state.error}</Text>}
+    </View>
+  );
+}
+
 function NotificationSettingsSection() {
   const push = usePush();
 
@@ -115,6 +150,7 @@ function NotificationSettingsSection() {
         </View>
       )}
       {push.status === "registered" && <Text style={styles.testOk}>✓ This device is registered for push notifications.</Text>}
+      {push.device && <TestPushButton deviceId={push.device.deviceId} />}
 
       <ToggleRow label="BUY signals" value={prefs?.buySignals ?? true} onChange={(v) => setPref("buySignals", v)} disabled={disabled} />
       <ToggleRow label="SELL signals" value={prefs?.sellSignals ?? true} onChange={(v) => setPref("sellSignals", v)} disabled={disabled} />
@@ -453,6 +489,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   testButtonText: { color: DashboardColors.textPrimary, fontWeight: "700", fontSize: 14 },
+  testPushButton: { alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderColor: "rgba(245,158,11,0.45)", backgroundColor: "rgba(245,158,11,0.12)", paddingHorizontal: 12, paddingVertical: 8 },
+  testPushButtonText: { fontSize: 13, fontWeight: "700", color: "#fbbf24" },
   testOk: { color: DashboardColors.emerald, fontSize: 13, fontWeight: "600" },
   testError: { color: DashboardColors.rose, fontSize: 13, fontWeight: "600" },
   noteBox: { borderRadius: 10, backgroundColor: DashboardColors.surface, padding: 12, marginTop: 8 },
