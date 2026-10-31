@@ -14,6 +14,7 @@ import { AutopilotLockControl } from "@/components/dashboard/AutopilotLockContro
 import { KillSwitchControl } from "@/components/dashboard/KillSwitchControl";
 import { EmergencyStopControl } from "@/components/dashboard/EmergencyStopControl";
 import { ExecutionPolicyControl } from "@/components/dashboard/ExecutionPolicyControl";
+import { RiskSettingControl } from "@/components/dashboard/RiskSettingControl";
 import { EngineTogglesControl } from "@/components/dashboard/EngineTogglesControl";
 import { MaintenanceControl } from "@/components/dashboard/MaintenanceControl";
 import { DemoTestTradeControl } from "@/components/dashboard/DemoTestTradeControl";
@@ -238,6 +239,8 @@ function TradingControlsSection() {
       <EmergencyStopControl account="live" />
       <View style={styles.controlsDivider} />
       <ExecutionPolicyControl />
+      <View style={styles.controlsDivider} />
+      <RiskSettingControl />
       <View style={styles.controlsDivider} />
       <EngineTogglesControl />
       <View style={styles.controlsDivider} />
