@@ -8,6 +8,7 @@ import {
   DEFAULT_LOOKBACK_DAYS,
   MAX_LOOKBACK_DAYS,
   PAIRS,
+  type BacktestEngine,
   type BacktestJob,
   type BacktestListResponse,
   type BacktestRequest,
@@ -59,14 +60,21 @@ function DisclosureBanner({ realistic }: { realistic: boolean }) {
   );
 }
 
+// Mirrors forex-ai's backtest/constants.ts. "mean_reversion" only stays so past Range runs
+// keep their label; the form offers SMC and Trend.
+const ENGINE_CHOICES: BacktestEngine[] = ["smc", "trend_continuation"];
+const ENGINE_LABEL: Record<BacktestEngine, string> = { smc: "SMC", mean_reversion: "Range engine", trend_continuation: "Trend engine" };
+// The Trend engine only trades 15m, so that's all it can honestly be tested on.
+const TREND_TIMEFRAME: Timeframe = "15m";
+
 function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestRequest) => void; busy: boolean; disabled: boolean }) {
   const [selectedPairs, setSelectedPairs] = useState<Pair[]>([]);
   // Defaults to checked -- previously defaulted unchecked with nothing else selected
   // either, so a fresh screen showed "Run backtest" permanently disabled with no
   // visual cue that a pair needed picking first. Every real run has been "all pairs".
   const [allPairs, setAllPairs] = useState(true);
-  const [timeframe, setTimeframe] = useState<Timeframe>("15m");
-  const [engine, setEngine] = useState<"smc" | "mean_reversion">("smc");
+  const [chosenTimeframe, setTimeframe] = useState<Timeframe>("15m");
+  const [engine, setEngine] = useState<BacktestEngine>("smc");
   const [lookbackDays, setLookbackDays] = useState(String(DEFAULT_LOOKBACK_DAYS));
   const [realistic, setRealistic] = useState(false);
 
@@ -74,6 +82,8 @@ function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestReque
     setSelectedPairs((prev) => (prev.includes(pair) ? prev.filter((p) => p !== pair) : [...prev, pair]));
   }
 
+  const trendOnly = engine === "trend_continuation";
+  const timeframe = trendOnly ? TREND_TIMEFRAME : chosenTimeframe;
   const effectivePairs = allPairs ? PAIRS : selectedPairs;
   const parsedLookback = Math.min(MAX_LOOKBACK_DAYS, Math.max(1, Number.parseInt(lookbackDays, 10) || 1));
   const canSubmit = effectivePairs.length > 0 && !busy && !disabled;
@@ -101,11 +111,11 @@ function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestReque
 
       <Text style={styles.formLabel}>Engine</Text>
       <View style={styles.chipRow}>
-        {(["smc", "mean_reversion"] as const).map((eng) => {
+        {ENGINE_CHOICES.map((eng) => {
           const selected = eng === engine;
           return (
             <Pressable key={eng} onPress={() => setEngine(eng)} style={[styles.chip, selected && styles.chipSelected]}>
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{eng === "smc" ? "SMC" : "Range engine"}</Text>
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{ENGINE_LABEL[eng]}</Text>
             </Pressable>
           );
         })}
@@ -116,7 +126,7 @@ function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestReque
         {BACKTEST_TIMEFRAMES.map((tf) => {
           const selected = tf === timeframe;
           return (
-            <Pressable key={tf} onPress={() => setTimeframe(tf)} style={[styles.chip, selected && styles.chipSelected]}>
+            <Pressable key={tf} disabled={trendOnly} onPress={() => setTimeframe(tf)} style={[styles.chip, selected && styles.chipSelected, trendOnly && !selected && styles.disabled]}>
               <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{tf}</Text>
             </Pressable>
           );
@@ -194,7 +204,7 @@ function ResultsView({ job }: { job: BacktestJob }) {
   // after submitting doesn't change what a past result was actually produced by. This
   // badge is the only place these numbers are unambiguously labeled by the engine that
   // actually ran, not whatever the picker happens to currently show.
-  const engineLabel = job.request.engine === "mean_reversion" ? "Range engine" : "SMC";
+  const engineLabel = ENGINE_LABEL[job.request.engine ?? "smc"];
 
   return (
     <View style={styles.resultsGap}>

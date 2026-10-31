@@ -114,15 +114,19 @@ export function AnalysisResultCard({ result }: { result: PairAnalysisResult }) {
         </>
       )}
 
-      <View style={styles.divider} />
-      <View style={styles.riskRow}>
-        <Text style={styles.riskLabel}>Range Engine</Text>
-        <Text style={[styles.riskValue, { color: result.rangeEvaluation.status === "signal" ? DashboardColors.sky : DashboardColors.textMuted }]}>
-          {result.rangeEvaluation.status === "signal"
-            ? `${result.rangeEvaluation.signal.direction === "long" ? "LONG" : "SHORT"} setup found`
-            : describeNoTradeReason(result.rangeEvaluation.reason, result.regime)}
-        </Text>
-      </View>
+      {result.rangeEngineEnabled && (
+        <>
+          <View style={styles.divider} />
+          <View style={styles.riskRow}>
+            <Text style={styles.riskLabel}>Range Engine</Text>
+            <Text style={[styles.riskValue, { color: result.rangeEvaluation.status === "signal" ? DashboardColors.sky : DashboardColors.textMuted }]}>
+              {result.rangeEvaluation.status === "signal"
+                ? `${result.rangeEvaluation.signal.direction === "long" ? "LONG" : "SHORT"} setup found`
+                : describeNoTradeReason(result.rangeEvaluation.reason, result.regime)}
+            </Text>
+          </View>
+        </>
+      )}
 
       <View style={styles.divider} />
       <AiConsensusPanel result={result} />

@@ -65,6 +65,8 @@ function ExecuteControl({
   manualMode,
   ttlSeconds,
   defaultRiskPct,
+  autoOpen,
+  onProposalClosed,
   onApprove,
   onReject,
 }: {
@@ -74,6 +76,10 @@ function ExecuteControl({
   manualMode: "signal_only" | "confirm";
   ttlSeconds: number;
   defaultRiskPct: number;
+  /** The operator tapped this signal's phone alert -- opens the proposal without the extra
+   * Buy/Sell tap. Approve is still required, so this can't place anything by itself. */
+  autoOpen: boolean;
+  onProposalClosed: () => void;
   onApprove: (riskPctOverride: number) => void;
   onReject: () => Promise<void>;
 }) {
@@ -95,7 +101,7 @@ function ExecuteControl({
     return <Text style={styles.watchNote}>Signal Only mode — nothing executes automatically</Text>;
   }
 
-  if (proposalOpen) {
+  if (proposalOpen || autoOpen) {
     return (
       <TradeProposalCard
         signal={signal}
@@ -105,7 +111,10 @@ function ExecuteControl({
         busy={status.state === "loading"}
         onApprove={onApprove}
         onReject={onReject}
-        onDismiss={() => setProposalOpen(false)}
+        onDismiss={() => {
+          setProposalOpen(false);
+          onProposalClosed();
+        }}
       />
     );
   }
@@ -131,6 +140,8 @@ const SignalCard = memo(function SignalCard({
   manualMode,
   ttlSeconds,
   defaultRiskPct,
+  autoOpen,
+  onProposalClosed,
   onApprove,
   onReject,
 }: {
@@ -140,6 +151,8 @@ const SignalCard = memo(function SignalCard({
   manualMode: "signal_only" | "confirm";
   ttlSeconds: number;
   defaultRiskPct: number;
+  autoOpen: boolean;
+  onProposalClosed: () => void;
   onApprove: (signal: Signal, riskPctOverride: number) => void;
   onReject: (signal: Signal) => Promise<void>;
 }) {
@@ -227,6 +240,8 @@ const SignalCard = memo(function SignalCard({
         manualMode={manualMode}
         ttlSeconds={ttlSeconds}
         defaultRiskPct={defaultRiskPct}
+        autoOpen={autoOpen}
+        onProposalClosed={onProposalClosed}
         onApprove={(riskPctOverride) => onApprove(signal, riskPctOverride)}
         onReject={() => onReject(signal)}
       />
@@ -246,6 +261,8 @@ export function SignalsList({
   manualMode,
   ttlSeconds,
   defaultRiskPct,
+  openSignalId,
+  onProposalClosed,
   onApprove,
   onReject,
   loaded = true,
@@ -260,6 +277,9 @@ export function SignalsList({
   manualMode: "signal_only" | "confirm";
   ttlSeconds: number;
   defaultRiskPct: number;
+  /** The signal whose phone alert was just tapped, if any. */
+  openSignalId: string | null;
+  onProposalClosed: () => void;
   onApprove: (signal: Signal, riskPctOverride: number) => void;
   onReject: (signal: Signal) => Promise<void>;
   /** Whether the initial signals snapshot has resolved yet -- distinguishes "still
@@ -283,6 +303,8 @@ export function SignalsList({
               manualMode={manualMode}
               ttlSeconds={ttlSeconds}
               defaultRiskPct={defaultRiskPct}
+              autoOpen={signal.id === openSignalId}
+              onProposalClosed={onProposalClosed}
               onApprove={onApprove}
               onReject={onReject}
             />

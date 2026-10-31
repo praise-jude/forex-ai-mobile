@@ -10,7 +10,9 @@ export const REGIME_LABEL: Record<MarketRegime, string> = {
   high_volatility: "High volatility",
   low_volatility: "Low volatility",
   consolidation: "Consolidation",
-  range: "Range",
+  // Shown as "Sideways" so the market type is not mistaken for the Range engine
+  // (operator request 2026-10-31); the stored value stays "range".
+  range: "Sideways",
 };
 
 // Mirrors forex-ai's lib/market/noTradeReason.ts. Only the tags scoreDirection()/

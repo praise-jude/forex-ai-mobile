@@ -1,6 +1,7 @@
-import { Link, useIsFocused } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { Link, router, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useApi } from "@/lib/api/client";
@@ -76,9 +77,12 @@ function stabilizeSignals(cache: Map<string, Signal>, raw: Signal[]): Signal[] {
   return stabilized;
 }
 
+// SMC-only, like forex-ai's own Dashboard.tsx: this map has no source dimension, so the
+// Range and Trend reads for the same 15m slot would otherwise replace SMC's on the card.
 function buildPredictionMap(updates: PredictionUpdate[]): Partial<Record<Pair, Partial<Record<Timeframe, PredictionUpdate>>>> {
   const map: Partial<Record<Pair, Partial<Record<Timeframe, PredictionUpdate>>>> = {};
   for (const update of updates) {
+    if (update.source !== "smc") continue;
     map[update.pair] = { ...map[update.pair], [update.timeframe]: update };
   }
   return map;
@@ -280,6 +284,18 @@ export default function DashboardScreen() {
   // ManualIdeasPanel's "Load" -- prefills ManualTradeCheck and scrolls to it.
   const scrollRef = useRef<ScrollView>(null);
   const manualTradeY = useRef(0);
+  const signalsY = useRef(0);
+  // Where a tapped alert wants the screen to be. Kept until the operator scrolls, because
+  // after a cold start the cards above are still loading and pushing the target down.
+  const pendingScroll = useRef<"signals" | "manual" | null>(null);
+  const trackY = useCallback((target: "signals" | "manual", e: LayoutChangeEvent) => {
+    const { y } = e.nativeEvent.layout;
+    const ref = target === "signals" ? signalsY : manualTradeY;
+    if (y !== ref.current && pendingScroll.current === target) {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    }
+    ref.current = y;
+  }, []);
   const [manualPrefill, setManualPrefill] = useState<ManualTradePrefill | null>(null);
   const loadManualIdea = useCallback((pair: Pair, direction: "long" | "short") => {
     setManualPrefill({ pair, direction, nonce: Date.now() });
@@ -295,6 +311,42 @@ export default function DashboardScreen() {
     setSelectedPair(pair);
     scrollRef.current?.scrollTo({ y: Math.max(0, chartY.current - 12), animated: true });
   }, []);
+
+  // Tapping a phone alert goes straight to its trade. The approval window is already
+  // running by then, so every step saved here is time the operator keeps. A signal alert
+  // opens that signal's proposal; a manual idea alert (no signal behind it) loads Manual
+  // trade. Waits for isConfigured because Settings load after a cold start, and
+  // clearing the response stops it being handled again on the next launch.
+  const lastTap = Notifications.useLastNotificationResponse();
+  const [tappedSignal, setTappedSignal] = useState<{ id: string; pair: string; checked: boolean } | null>(null);
+  const clearTappedSignal = useCallback(() => setTappedSignal(null), []);
+  useEffect(() => {
+    if (!isConfigured || !lastTap || lastTap.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    void Notifications.clearLastNotificationResponseAsync();
+    const { signalId, type, pair, direction } = lastTap.notification.request.content.data as Record<string, unknown>;
+
+    if (type === "manual_idea" && PAIRS.includes(pair as Pair) && (direction === "long" || direction === "short")) {
+      router.navigate("/");
+      pendingScroll.current = "manual";
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to a notification tap, an external event, not state derivable from render.
+      loadManualIdea(pair as Pair, direction);
+      return;
+    }
+    if (typeof signalId !== "string") return;
+
+    router.navigate("/");
+    pendingScroll.current = "signals";
+    scrollRef.current?.scrollTo({ y: Math.max(0, signalsY.current - 12), animated: true });
+    setTappedSignal({ id: signalId, pair: typeof pair === "string" ? pair : "That", checked: false });
+    // Not left to the next poll tick: "checked" is what separates "not loaded yet" from
+    // "really gone", and the snapshot on hand may be from before this signal existed.
+    void api
+      .get<SignalsSnapshot>("/api/signals")
+      .then(setSnapshot)
+      .catch(() => {})
+      .finally(() => setTappedSignal((prev) => (prev?.id === signalId ? { ...prev, checked: true } : prev)));
+  }, [lastTap, isConfigured, api, setSnapshot, loadManualIdea]);
+  const tappedSignalGone = tappedSignal?.checked === true && !activeSignals.some((signal) => signal.id === tappedSignal.id);
 
   const dismissToast = useCallback((key: string) => {
     setToasts((prev) => prev.filter((t) => t.key !== key));
@@ -374,7 +426,12 @@ export default function DashboardScreen() {
     // Fed to every pair, not just selectedPair -- onPredictionChange itself decides
     // whether to actually speak (only for the currently selected pair) vs silently
     // track the headline so a background pair's change doesn't misfire once selected.
-    for (const update of snapshot.predictions) voice.onPredictionChange(update);
+    // SMC-only, like the web dashboard: onPredictionChange tracks one headline per
+    // pair+timeframe, so feeding it every engine reads their disagreement as a change on
+    // each poll and queues speech ahead of real trade announcements.
+    for (const update of snapshot.predictions) {
+      if (update.source === "smc") voice.onPredictionChange(update);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- voice.onSignal/onPredictionChange have stable identities (see useVoiceAssistant's own empty-deps useCallback); omitted so this effect doesn't re-run on every voice-state change.
   }, [snapshot]);
 
@@ -398,6 +455,7 @@ export default function DashboardScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView
         ref={scrollRef}
+        onScrollBeginDrag={() => (pendingScroll.current = null)}
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DashboardColors.textSecondary} />}
       >
@@ -454,17 +512,26 @@ export default function DashboardScreen() {
           />
         </View>
 
-        <SignalsList
-          signals={activeSignals}
-          statuses={localStatuses}
-          trends={trends}
-          manualMode={confirmationMode?.manualMode ?? "confirm"}
-          ttlSeconds={proposalTtlSeconds}
-          defaultRiskPct={engineModeData?.riskPerTradePct ?? 1}
-          onApprove={approveSignal}
-          onReject={rejectSignal}
-          loaded={snapshot !== null}
-        />
+        <View style={styles.signalsSection} onLayout={(e) => trackY("signals", e)}>
+          {tappedSignal && tappedSignalGone && (
+            <Pressable onPress={clearTappedSignal} accessibilityRole="button" accessibilityLabel="Dismiss">
+              <Text style={styles.errorBanner}>{tappedSignal.pair} trade from your alert has expired. Wait for the next alert. Tap to close.</Text>
+            </Pressable>
+          )}
+          <SignalsList
+            signals={activeSignals}
+            statuses={localStatuses}
+            trends={trends}
+            manualMode={confirmationMode?.manualMode ?? "confirm"}
+            ttlSeconds={proposalTtlSeconds}
+            defaultRiskPct={engineModeData?.riskPerTradePct ?? 1}
+            openSignalId={tappedSignal?.id ?? null}
+            onProposalClosed={clearTappedSignal}
+            onApprove={approveSignal}
+            onReject={rejectSignal}
+            loaded={snapshot !== null}
+          />
+        </View>
 
         <PositionsList />
 
@@ -472,7 +539,7 @@ export default function DashboardScreen() {
 
         <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
 
-        <View onLayout={(e) => (manualTradeY.current = e.nativeEvent.layout.y)}>
+        <View onLayout={(e) => trackY("manual", e)}>
           <ManualTradeCheck prefill={manualPrefill} onPlanChange={setManualPlan} onShowOnChart={showPlanOnChart} />
         </View>
 
@@ -498,6 +565,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 8,
   },
+  signalsSection: { gap: 8 },
   timeframeRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
   // Pushes the badge to the opposite edge from TimeframeSelector when present, without
   // shifting TimeframeSelector's own position when it isn't (no trends data yet) --

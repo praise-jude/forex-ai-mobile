@@ -323,6 +323,8 @@ export interface PairAnalysisResult {
   bullish: SignalEvaluation | null;
   bearish: SignalEvaluation | null;
   rangeEvaluation: SignalEvaluation;
+  /** False hides Range while the operator has it switched off. */
+  rangeEngineEnabled: boolean;
   buyPct: number;
   sellPct: number;
   noTradePct: number;
@@ -870,8 +872,10 @@ export interface BacktestRequest {
   realistic?: boolean;
   /** Which engine to backtest -- defaults to "smc" server-side when omitted. Mirrors
    * forex-ai's own BacktestRequest. */
-  engine?: "smc" | "mean_reversion";
+  engine?: BacktestEngine;
 }
+
+export type BacktestEngine = "smc" | "mean_reversion" | "trend_continuation";
 
 export type BacktestStatus =
   | "queued"
