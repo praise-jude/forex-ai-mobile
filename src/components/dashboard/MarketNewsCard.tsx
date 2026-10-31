@@ -7,15 +7,16 @@ import { DashboardColors } from "@/constants/dashboardColors";
 
 type AiStatus = "ok" | "waiting" | "daily_limit" | "free_limit" | "error" | "no_key";
 
-interface MarketNews {
+export interface MarketNews {
   guardEnabled: boolean;
+  warnings: Partial<Record<string, string>>;
   pauses: { pairs: string[]; reason: string; source: string; minutesLeft: number }[];
   headlines: { title: string; source: string; link: string | null; at: number; importance: "high" | "medium" | "low" | null; assets: string[]; summary: string | null }[];
   upcoming: { currency: string; event: string; timeMs: number }[];
-  reader: { feedsOk: number; feedsTotal: number; lastPollAt: number | null; aiStatus: AiStatus; aiCallsToday: number; aiCallsPerDay: number };
+  reader: { feedsOk: number; feedsTotal: number; lastPollAt: number | null; calendarOk: boolean; aiStatus: AiStatus; aiCallsToday: number; aiCallsPerDay: number };
 }
 
-const POLL_MS = 60_000;
+export const MARKET_NEWS_POLL_MS = 60_000;
 const SHOWN_HEADLINES = 5;
 const SHOWN_EVENTS = 3;
 
@@ -32,7 +33,7 @@ const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digi
 export function MarketNewsCard() {
   const api = useApi();
   const isFocused = useIsFocused();
-  const { data } = usePolling(() => api.get<MarketNews>("/api/market-news"), POLL_MS, isFocused);
+  const { data } = usePolling(() => api.get<MarketNews>("/api/market-news"), MARKET_NEWS_POLL_MS, isFocused);
   const [override, setOverride] = useState<MarketNews | null>(null);
   const news = override && data && override.reader.lastPollAt === data.reader.lastPollAt ? override : data;
 
@@ -94,6 +95,7 @@ export function MarketNewsCard() {
 
       {problem && <Text style={styles.problem}>⚠ {problem}</Text>}
       {news && news.reader.lastPollAt !== null && news.reader.feedsOk === 0 && <Text style={styles.problem}>⚠ News sources can't be reached right now.</Text>}
+      {news && !news.reader.calendarOk && <Text style={styles.problem}>⚠ The news calendar can't be read, so autopilot won't avoid scheduled news. It keeps retrying.</Text>}
       <Text style={styles.meta}>News can pause new trades, but it never opens or closes one. Manual trades aren't blocked, so be careful during a warning.</Text>
     </View>
   );

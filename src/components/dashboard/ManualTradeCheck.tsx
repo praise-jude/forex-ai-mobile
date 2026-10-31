@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useIsFocused } from "expo-router";
 import {
   PAIRS,
   type EngineModeResponse,
@@ -11,6 +12,8 @@ import {
   type Signal,
 } from "@/lib/api/types";
 import { ApiError, useApi } from "@/lib/api/client";
+import { usePolling } from "@/lib/api/usePolling";
+import { MARKET_NEWS_POLL_MS, type MarketNews } from "./MarketNewsCard";
 import { useSettings } from "@/lib/api/SettingsContext";
 import { executeSignalRequest } from "@/lib/api/executionClient";
 import { formatPrice } from "@/lib/api/format";
@@ -177,6 +180,9 @@ export function ManualTradeCheck({
   const api = useApi();
   const { serverUrl, authHeader } = useSettings();
   const [pair, setPair] = useState<Pair>(PAIRS[0]);
+  const isFocused = useIsFocused();
+  const { data: news } = usePolling(() => api.get<MarketNews>("/api/market-news"), MARKET_NEWS_POLL_MS, isFocused);
+  const newsWarning = news?.warnings?.[pair];
   const [direction, setDirection] = useState<"long" | "short">("long");
   // Applied during render (React's "adjust state when a prop changes" pattern) rather than
   // in an effect, so the suggestion fetch below re-runs for the loaded pair/direction.
@@ -463,6 +469,8 @@ export function ManualTradeCheck({
         </View>
       </View>
 
+      {newsWarning && <Text style={styles.newsWarning}>{newsWarning}</Text>}
+
       <Pressable
         onPress={placeTrade}
         disabled={submitting}
@@ -495,6 +503,7 @@ export function ManualTradeCheck({
 }
 
 const styles = StyleSheet.create({
+  newsWarning: { borderRadius: 8, backgroundColor: DashboardColors.roseBg, padding: 10, fontSize: 14, fontWeight: "700", color: DashboardColors.rose },
   quickTp: { marginTop: 6, alignSelf: "flex-start", borderRadius: 6, borderWidth: 1, borderColor: "rgba(245,158,11,0.45)", paddingHorizontal: 8, paddingVertical: 4 },
   quickTpText: { fontSize: 11, fontWeight: "700", color: DashboardColors.amber },
   card: {
