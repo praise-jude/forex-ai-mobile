@@ -86,7 +86,7 @@ function ExecuteControl({
   const [proposalOpen, setProposalOpen] = useState(false);
 
   if (signal.tier === "watch") {
-    return <Text style={styles.watchNote}>Below confidence threshold — informational only</Text>;
+    return <Text style={styles.watchNote}>Autopilot handles this one (70–79%) — no manual approval here</Text>;
   }
 
   if (status.state === "done") {

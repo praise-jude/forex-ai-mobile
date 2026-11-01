@@ -94,9 +94,9 @@ export function MarketNewsCard() {
       ))}
 
       {problem && <Text style={styles.problem}>⚠ {problem}</Text>}
-      {news && news.reader.lastPollAt !== null && news.reader.feedsOk === 0 && <Text style={styles.problem}>⚠ News sources can't be reached right now.</Text>}
-      {news && !news.reader.calendarOk && <Text style={styles.problem}>⚠ The news calendar can't be read, so autopilot won't avoid scheduled news. It keeps retrying.</Text>}
-      <Text style={styles.meta}>News can pause new trades, but it never opens or closes one. Manual trades aren't blocked, so be careful during a warning.</Text>
+      {news && news.reader.lastPollAt !== null && news.reader.feedsOk === 0 && <Text style={styles.problem}>⚠ News sources can&apos;t be reached right now.</Text>}
+      {news && !news.reader.calendarOk && <Text style={styles.problem}>⚠ The news calendar can&apos;t be read, so autopilot won&apos;t avoid scheduled news. It keeps retrying.</Text>}
+      <Text style={styles.meta}>News can pause new trades, but it never opens or closes one. Manual trades aren&apos;t blocked, so be careful during a warning.</Text>
     </View>
   );
 }

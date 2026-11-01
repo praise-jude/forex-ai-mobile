@@ -244,6 +244,7 @@ export function ManualTradeCheck({
   // request is in flight for a pair/direction combo that's already been superseded.
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the old pair's reading while the new one loads, the external fetch below.
     setConfidence(null);
     setSuggestionSource(null);
     api
