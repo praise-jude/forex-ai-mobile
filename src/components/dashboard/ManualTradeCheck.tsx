@@ -15,6 +15,8 @@ import { ApiError, useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
 import { MARKET_NEWS_POLL_MS, type MarketNews } from "./MarketNewsCard";
 import { HABITS_POLL_MS, type TradingHabits } from "./HabitsCard";
+import { TermHelp } from "./TradingWords";
+import { checkTrade } from "@/lib/market/tradeCheck";
 import { useSettings } from "@/lib/api/SettingsContext";
 import { executeSignalRequest } from "@/lib/api/executionClient";
 import { formatPrice } from "@/lib/api/format";
@@ -185,6 +187,7 @@ export function ManualTradeCheck({
   const { data: news } = usePolling(() => api.get<MarketNews>("/api/market-news"), MARKET_NEWS_POLL_MS, isFocused);
   const newsWarning = news?.warnings?.[pair];
   const { data: habits } = usePolling(() => api.get<TradingHabits>("/api/habits"), HABITS_POLL_MS, isFocused);
+  const showWords = habits?.tools?.words !== false;
   const [direction, setDirection] = useState<"long" | "short">("long");
   // Applied during render (React's "adjust state when a prop changes" pattern) rather than
   // in an effect, so the suggestion fetch below re-runs for the loaded pair/direction.
@@ -336,6 +339,10 @@ export function ManualTradeCheck({
   const riskCeiling =
     defaultRiskPct !== null ? Math.min(defaultRiskPct * RISK_MAX_OVERRIDE_MULTIPLE, RISK_ABSOLUTE_CEILING_PCT) : RISK_ABSOLUTE_CEILING_PCT;
   const riskExceedsCeiling = riskPct > riskCeiling;
+  const tradeCheck =
+    habits?.tools?.tradeCheck !== false && entry !== null && stopLoss !== "" && takeProfit !== ""
+      ? checkTrade({ direction, entry, stopLoss: Number(stopLoss), takeProfit: Number(takeProfit), equity: habits?.equity ?? null, riskPct: Math.min(riskPct, riskCeiling) })
+      : null;
   const thisPairPerformance = manualPerformance?.byPair.find((p) => p.pair === pair);
 
   return (
@@ -433,11 +440,17 @@ export function ManualTradeCheck({
 
       <View style={styles.fieldsRow}>
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>Stop-loss</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.fieldLabel}>Stop-loss</Text>
+            {showWords && <TermHelp term="stopLoss" />}
+          </View>
           <TextInput value={stopLoss} onChangeText={setStopLoss} keyboardType="numeric" placeholder="price" style={styles.fieldInput} />
         </View>
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>Take-profit</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.fieldLabel}>Take-profit</Text>
+            {showWords && <TermHelp term="takeProfit" />}
+          </View>
           <TextInput value={takeProfit} onChangeText={setTakeProfit} keyboardType="numeric" placeholder="price" style={styles.fieldInput} />
           {/* Quick TP: target at the same distance as the stop (1:1) -- reached far more
               often, smaller wins. Mirrors forex-ai's ManualTradeWidget. */}
@@ -455,7 +468,10 @@ export function ManualTradeCheck({
           </Pressable>
         </View>
         <View style={styles.riskField}>
-          <Text style={styles.fieldLabel}>Risk %</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.fieldLabel}>Risk %</Text>
+            {showWords && <TermHelp term="riskPercent" />}
+          </View>
           <TextInput
             value={String(riskPct)}
             onChangeText={(text) => {
@@ -472,6 +488,20 @@ export function ManualTradeCheck({
         </View>
       </View>
 
+      {tradeCheck && (
+        <View style={[styles.tradeCheck, tradeCheck.tone === "good" ? styles.tradeCheckGood : tradeCheck.tone === "warning" ? styles.tradeCheckWarning : styles.tradeCheckProblem]}>
+          <View style={styles.tradeCheckHeader}>
+            <Text style={styles.tradeCheckMessage}>{tradeCheck.message}</Text>
+            {showWords && <TermHelp term="rewardToRisk" />}
+          </View>
+          {tradeCheck.money && (
+            <>
+              <Text style={styles.tradeCheckMoney}>{tradeCheck.money}</Text>
+              <Text style={styles.tradeCheckNote}>Before spread. A wide stop can risk more, because the broker has a smallest trade size.</Text>
+            </>
+          )}
+        </View>
+      )}
       {newsWarning && <Text style={styles.newsWarning}>{newsWarning}</Text>}
       {habits?.warning && <Text style={styles.habitWarning}>{habits.warning}</Text>}
 
@@ -508,6 +538,15 @@ export function ManualTradeCheck({
 
 const styles = StyleSheet.create({
   newsWarning: { borderRadius: 8, backgroundColor: DashboardColors.roseBg, padding: 10, fontSize: 14, fontWeight: "700", color: DashboardColors.rose },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  tradeCheck: { borderRadius: 8, borderWidth: 1, padding: 10, gap: 3 },
+  tradeCheckGood: { borderColor: "rgba(16,185,129,0.35)", backgroundColor: "rgba(16,185,129,0.1)" },
+  tradeCheckWarning: { borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.12)" },
+  tradeCheckProblem: { borderColor: "rgba(244,63,94,0.35)", backgroundColor: DashboardColors.roseBg },
+  tradeCheckHeader: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  tradeCheckMessage: { flex: 1, fontSize: 14, fontWeight: "700", color: DashboardColors.textPrimary },
+  tradeCheckMoney: { fontSize: 14, color: DashboardColors.textPrimary },
+  tradeCheckNote: { fontSize: 11, color: DashboardColors.textMuted },
   habitWarning: { borderRadius: 8, backgroundColor: "rgba(245,158,11,0.12)", padding: 10, fontSize: 14, fontWeight: "700", color: DashboardColors.amber },
   quickTp: { marginTop: 6, alignSelf: "flex-start", borderRadius: 6, borderWidth: 1, borderColor: "rgba(245,158,11,0.45)", paddingHorizontal: 8, paddingVertical: 4 },
   quickTpText: { fontSize: 11, fontWeight: "700", color: DashboardColors.amber },

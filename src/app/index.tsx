@@ -34,7 +34,7 @@ import { UpdateAvailableBanner } from "@/components/dashboard/UpdateAvailableBan
 import { WhyNoTradeButton } from "@/components/dashboard/WhyNoTradeButton";
 import { SmallCapitalGuide } from "@/components/dashboard/SmallCapitalGuide";
 import { MarketNewsCard } from "@/components/dashboard/MarketNewsCard";
-import { HabitsCard } from "@/components/dashboard/HabitsCard";
+import { BeginnerToolsPanel } from "@/components/dashboard/HabitsCard";
 import { Watchlist } from "@/components/dashboard/Watchlist";
 import { PriceChart } from "@/components/dashboard/PriceChart";
 import { ExplainTradeCard } from "@/components/dashboard/ExplainTradeCard";
@@ -478,7 +478,7 @@ export default function DashboardScreen() {
 
         <MarketNewsCard />
 
-        <HabitsCard />
+        <BeginnerToolsPanel />
 
         <SmallCapitalGuide />
 
