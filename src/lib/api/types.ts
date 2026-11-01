@@ -471,6 +471,8 @@ export type SetupValidityStatus = "holding" | "weakened" | "invalidated";
 export interface SetupValidity {
   status: SetupValidityStatus;
   reason: string;
+  /** True when a real opposite-direction signal is what ended the setup. */
+  opposingSignal?: boolean;
 }
 
 export interface PositionRiskAssessment {

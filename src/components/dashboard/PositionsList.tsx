@@ -6,6 +6,8 @@ import { usePolling } from "@/lib/api/usePolling";
 import { decimals, formatDurationRange, formatPrice } from "@/lib/api/format";
 import type { DurationStats, OpenPosition, Pair, PositionRiskAssessment, PositionsResponse } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
+import { HABITS_POLL_MS, type TradingHabits } from "./HabitsCard";
+import { TradeLightBadge } from "./TradeLightBadge";
 
 // "Xm Ys" while under an hour (feels like it's actually counting, matching the 1s poll
 // below), "Xh Ym" beyond that -- no days tier, since a position open that long is
@@ -81,11 +83,13 @@ const RISK_BADGE_LABEL: Record<PositionRiskAssessment["level"], string> = {
 function PositionRow({
   position,
   risk,
+  showLight,
   isFocused,
   now,
 }: {
   position: OpenPosition;
   risk: PositionRiskAssessment | undefined;
+  showLight: boolean;
   isFocused: boolean;
   now: number;
 }) {
@@ -217,6 +221,7 @@ function PositionRow({
           {position.profit.toFixed(2)}
         </Text>
       </View>
+      {showLight && risk && <TradeLightBadge risk={risk} />}
       <View style={styles.bottomLine}>
         <Text style={styles.meta}>{position.lots} lots</Text>
         <Text style={styles.meta}>
@@ -372,6 +377,7 @@ export function PositionsList() {
   // another tab is active.
   const isFocused = useIsFocused();
   const { data } = usePolling(() => api.get<PositionsResponse>("/api/positions"), POLL_INTERVAL_MS, isFocused);
+  const { data: habits } = usePolling(() => api.get<TradingHabits>("/api/habits"), HABITS_POLL_MS, isFocused);
 
   // Drives the "Open for" duration above -- a real ticking clock, not just a value read
   // fresh on every poll-driven re-render (which would freeze between polls instead of
@@ -394,7 +400,7 @@ export function PositionsList() {
       ) : (
         <View style={styles.list}>
           {data.positions.map((position) => (
-            <PositionRow key={position.id} position={position} risk={data.risk[position.id]} isFocused={isFocused} now={now} />
+            <PositionRow key={position.id} position={position} risk={data.risk[position.id]} showLight={habits?.tools?.tradeLight !== false} isFocused={isFocused} now={now} />
           ))}
         </View>
       )}

@@ -5,13 +5,13 @@ import { usePolling } from "@/lib/api/usePolling";
 import { DashboardColors } from "@/constants/dashboardColors";
 import { TradingWordsCard } from "./TradingWords";
 
-export type BeginnerTool = "tradeCheck" | "habits" | "stopWarnings" | "words";
+export type BeginnerTool = "marketSigns" | "tradeLight" | "tradeCheck" | "habits" | "stopWarnings" | "words";
 export type BeginnerTools = Record<BeginnerTool, boolean>;
 
 // Mirrors forex-ai's tradingHabits.ts.
-const TOOL_KEYS: BeginnerTool[] = ["tradeCheck", "habits", "stopWarnings", "words"];
-const TOOL_LABEL: Record<BeginnerTool, string> = { tradeCheck: "Trade check", habits: "My habits", stopWarnings: "Stop warnings", words: "Trading words" };
-const ALL_ON: BeginnerTools = { tradeCheck: true, habits: true, stopWarnings: true, words: true };
+const TOOL_KEYS: BeginnerTool[] = ["marketSigns", "tradeLight", "tradeCheck", "habits", "stopWarnings", "words"];
+const TOOL_LABEL: Record<BeginnerTool, string> = { marketSigns: "Market signs", tradeLight: "Trade light", tradeCheck: "Trade check", habits: "My habits", stopWarnings: "Stop warnings", words: "Trading words" };
+const ALL_ON: BeginnerTools = { marketSigns: true, tradeLight: true, tradeCheck: true, habits: true, stopWarnings: true, words: true };
 
 export interface TradingHabits {
   manualToday: number;

@@ -16,6 +16,7 @@ import { usePolling } from "@/lib/api/usePolling";
 import { MARKET_NEWS_POLL_MS, type MarketNews } from "./MarketNewsCard";
 import { HABITS_POLL_MS, type TradingHabits } from "./HabitsCard";
 import { TermHelp } from "./TradingWords";
+import { MarketSigns } from "./MarketSigns";
 import { checkTrade } from "@/lib/market/tradeCheck";
 import { useSettings } from "@/lib/api/SettingsContext";
 import { executeSignalRequest } from "@/lib/api/executionClient";
@@ -488,6 +489,7 @@ export function ManualTradeCheck({
         </View>
       </View>
 
+      {habits?.tools?.marketSigns !== false && <MarketSigns key={`${pair}:${direction}`} pair={pair} direction={direction} />}
       {tradeCheck && (
         <View style={[styles.tradeCheck, tradeCheck.tone === "good" ? styles.tradeCheckGood : tradeCheck.tone === "warning" ? styles.tradeCheckWarning : styles.tradeCheckProblem]}>
           <View style={styles.tradeCheckHeader}>
