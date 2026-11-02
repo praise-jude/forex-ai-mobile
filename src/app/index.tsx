@@ -46,6 +46,7 @@ import { PositionsList } from "@/components/dashboard/PositionsList";
 import { OnDemandSignalCheck } from "@/components/dashboard/OnDemandSignalCheck";
 import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboard/ManualTradeCheck";
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
+import { HandsOffGate } from "@/components/dashboard/HandsOffLock";
 import type { ManualPlan } from "@/lib/market/manualPlan";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
 import { VoiceAssistantPanel } from "@/components/dashboard/VoiceAssistantPanel";
@@ -538,13 +539,15 @@ export default function DashboardScreen() {
 
         <PositionsList />
 
-        <OnDemandSignalCheck />
+        <HandsOffGate>
+          <OnDemandSignalCheck />
 
-        <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
+          <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
 
-        <View onLayout={(e) => trackY("manual", e)}>
-          <ManualTradeCheck prefill={manualPrefill} onPlanChange={setManualPlan} onShowOnChart={showPlanOnChart} />
-        </View>
+          <View onLayout={(e) => trackY("manual", e)}>
+            <ManualTradeCheck prefill={manualPrefill} onPlanChange={setManualPlan} onShowOnChart={showPlanOnChart} />
+          </View>
+        </HandsOffGate>
 
         <DisclaimerFooter />
       </ScrollView>
