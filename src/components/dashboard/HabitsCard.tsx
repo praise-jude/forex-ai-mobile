@@ -35,6 +35,9 @@ export interface TradingHabits {
 
 export const HABITS_POLL_MS = 60_000;
 const MIN_TRADES = 5;
+// Mirrors forex-ai's tradingHabits.ts: the range the daily plan can be set to.
+const PER_DAY_MIN = 1;
+const PER_DAY_MAX = 20;
 
 const money = (value: number | null) => (value === null ? "—" : `$${value.toFixed(2)}`);
 
@@ -47,9 +50,9 @@ export function BeginnerToolsPanel() {
   if (!data) return null;
   const tools = data.tools ?? ALL_ON;
 
-  async function toggle(tool: BeginnerTool) {
+  async function save(change: { tool: BeginnerTool; enabled: boolean } | { manualPerDay: number }) {
     try {
-      setData(await api.post<TradingHabits>("/api/habits", { tool, enabled: !tools[tool] }));
+      setData(await api.post<TradingHabits>("/api/habits", change));
     } catch {
       Alert.alert("Couldn't save", "Check your connection and try again.");
     }
@@ -65,7 +68,7 @@ export function BeginnerToolsPanel() {
               key={tool}
               accessibilityRole="switch"
               accessibilityState={{ checked: tools[tool] }}
-              onPress={() => void toggle(tool)}
+              onPress={() => void save({ tool, enabled: !tools[tool] })}
               style={[styles.toolChip, tools[tool] && styles.toolChipOn]}
             >
               <Text style={[styles.toolChipText, tools[tool] && styles.toolChipTextOn]}>
@@ -75,14 +78,14 @@ export function BeginnerToolsPanel() {
           ))}
         </View>
       </View>
-      {tools.habits && <HabitsCard habits={data} />}
+      {tools.habits && <HabitsCard habits={data} onSetPerDay={(manualPerDay) => void save({ manualPerDay })} />}
       {tools.words && <TradingWordsCard />}
     </>
   );
 }
 
 /** RN port of forex-ai's HabitsCard: manual trades today, and wins against losses. */
-function HabitsCard({ habits }: { habits: TradingHabits }) {
+function HabitsCard({ habits, onSetPerDay }: { habits: TradingHabits; onSetPerDay: (perDay: number) => void }) {
   const { manualToday, manualPerDay, warning, results } = habits;
 
   return (
@@ -91,6 +94,28 @@ function HabitsCard({ habits }: { habits: TradingHabits }) {
       <Text style={styles.line}>
         Manual trades today: <Text style={styles.strong}>{manualToday}</Text> of {manualPerDay}
       </Text>
+      <View style={styles.planRow}>
+        <Text style={styles.line}>My plan: trades per day</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fewer trades per day"
+          disabled={manualPerDay <= PER_DAY_MIN}
+          onPress={() => onSetPerDay(manualPerDay - 1)}
+          style={[styles.step, manualPerDay <= PER_DAY_MIN && styles.stepDisabled]}
+        >
+          <Text style={styles.stepText}>−</Text>
+        </Pressable>
+        <Text style={[styles.strong, styles.planValue]}>{manualPerDay}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="More trades per day"
+          disabled={manualPerDay >= PER_DAY_MAX}
+          onPress={() => onSetPerDay(manualPerDay + 1)}
+          style={[styles.step, manualPerDay >= PER_DAY_MAX && styles.stepDisabled]}
+        >
+          <Text style={styles.stepText}>+</Text>
+        </Pressable>
+      </View>
       {warning && <Text style={styles.warning}>{warning}</Text>}
 
       {results ? (
@@ -129,6 +154,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 12, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", color: "#c4b5fd" },
   line: { fontSize: 14, color: DashboardColors.textSecondary },
   strong: { fontWeight: "700", color: DashboardColors.textPrimary },
+  planRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  planValue: { minWidth: 22, textAlign: "center", fontSize: 15 },
+  step: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: DashboardColors.border, alignItems: "center", justifyContent: "center" },
+  stepDisabled: { opacity: 0.4 },
+  stepText: { fontSize: 18, fontWeight: "800", color: DashboardColors.textPrimary },
   win: { fontWeight: "700", color: DashboardColors.emerald },
   loss: { fontWeight: "700", color: DashboardColors.rose },
   warning: { borderRadius: 8, backgroundColor: "rgba(245,158,11,0.12)", padding: 10, fontSize: 14, fontWeight: "700", color: DashboardColors.amber },
