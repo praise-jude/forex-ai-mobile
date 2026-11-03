@@ -53,14 +53,14 @@ export function HandsOffGate({ children }: { children: ReactNode }) {
       <>
         <View style={styles.card}>
           <Text style={styles.title}>🔒 Hands-off lock</Text>
-          <Text style={styles.body}>Let autopilot trade alone. Manual trading pauses on web and phone, and unlocking early takes 24 hours.</Text>
+          <Text style={styles.body}>Let autopilot trade alone. Manual trading pauses on web and phone until you unlock it.</Text>
           <View style={styles.row}>
             {DAY_CHOICES.map((days) => (
               <Pressable
                 key={days}
                 accessibilityRole="button"
                 disabled={busy}
-                onPress={() => void send({ action: "start", days }, [`Lock for ${days} days?`, "Autopilot keeps trading. Unlocking early takes 24 hours."])}
+                onPress={() => void send({ action: "start", days }, [`Lock for ${days} days?`, "Autopilot keeps trading. You can unlock any time."])}
                 style={[styles.button, busy && styles.disabled]}
               >
                 <Text style={styles.buttonText}>Lock for {days} days</Text>
@@ -90,10 +90,10 @@ export function HandsOffGate({ children }: { children: ReactNode }) {
         <Pressable
           accessibilityRole="button"
           disabled={busy}
-          onPress={() => void send({ action: "request_unlock" }, ["Ask to unlock?", "Manual trading opens again in 24 hours, and you can cancel before then."])}
+          onPress={() => void send({ action: "request_unlock" })}
           style={[styles.button, styles.quiet, busy && styles.disabled]}
         >
-          <Text style={[styles.buttonText, styles.quietText]}>Ask to unlock (takes 24 hours)</Text>
+          <Text style={[styles.buttonText, styles.quietText]}>Unlock manual trading</Text>
         </Pressable>
       )}
     </View>
