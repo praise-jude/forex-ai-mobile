@@ -61,11 +61,17 @@ function DisclosureBanner({ realistic }: { realistic: boolean }) {
 }
 
 // Mirrors forex-ai's backtest/constants.ts. "mean_reversion" only stays so past Range runs
-// keep their label; the form offers SMC and Trend.
-const ENGINE_CHOICES: BacktestEngine[] = ["smc", "trend_continuation"];
-const ENGINE_LABEL: Record<BacktestEngine, string> = { smc: "SMC", mean_reversion: "Range engine", trend_continuation: "Trend engine" };
-// The Trend engine only trades 15m, so that's all it can honestly be tested on.
-const TREND_TIMEFRAME: Timeframe = "15m";
+// keep their label; the form offers the breakouts first, then SMC and Trend.
+const ENGINE_CHOICES: BacktestEngine[] = ["london_breakout", "breakout_4h", "smc", "trend_continuation"];
+const ENGINE_LABEL: Record<BacktestEngine, string> = {
+  smc: "SMC",
+  mean_reversion: "Range engine",
+  trend_continuation: "Trend engine",
+  london_breakout: "London breakout",
+  breakout_4h: "4-hour breakout",
+};
+// Engines that only trade one timeframe, so that's all they can honestly be tested on.
+const ENGINE_TIMEFRAME: Partial<Record<BacktestEngine, Timeframe>> = { trend_continuation: "15m", london_breakout: "15m", breakout_4h: "4h" };
 
 function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestRequest) => void; busy: boolean; disabled: boolean }) {
   const [selectedPairs, setSelectedPairs] = useState<Pair[]>([]);
@@ -74,7 +80,7 @@ function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestReque
   // visual cue that a pair needed picking first. Every real run has been "all pairs".
   const [allPairs, setAllPairs] = useState(true);
   const [chosenTimeframe, setTimeframe] = useState<Timeframe>("15m");
-  const [engine, setEngine] = useState<BacktestEngine>("smc");
+  const [engine, setEngine] = useState<BacktestEngine>("london_breakout");
   const [lookbackDays, setLookbackDays] = useState(String(DEFAULT_LOOKBACK_DAYS));
   const [realistic, setRealistic] = useState(false);
 
@@ -82,8 +88,9 @@ function RunForm({ onStart, busy, disabled }: { onStart: (request: BacktestReque
     setSelectedPairs((prev) => (prev.includes(pair) ? prev.filter((p) => p !== pair) : [...prev, pair]));
   }
 
-  const trendOnly = engine === "trend_continuation";
-  const timeframe = trendOnly ? TREND_TIMEFRAME : chosenTimeframe;
+  const fixedTimeframe = ENGINE_TIMEFRAME[engine];
+  const trendOnly = fixedTimeframe !== undefined;
+  const timeframe = fixedTimeframe ?? chosenTimeframe;
   const effectivePairs = allPairs ? PAIRS : selectedPairs;
   const parsedLookback = Math.min(MAX_LOOKBACK_DAYS, Math.max(1, Number.parseInt(lookbackDays, 10) || 1));
   const canSubmit = effectivePairs.length > 0 && !busy && !disabled;
