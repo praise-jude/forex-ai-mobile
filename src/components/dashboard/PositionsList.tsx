@@ -222,6 +222,11 @@ function PositionRow({
         </Text>
       </View>
       {showLight && risk && <TradeLightBadge risk={risk} />}
+      {position.stopLoss !== undefined && position.takeProfit !== undefined && (
+        <Text style={styles.meta}>
+          {position.placedBy === "autopilot" ? "Autopilot's tested plan" : "Tested plan"}: let it reach its stop or its target. Closing early is what cut wins short before.
+        </Text>
+      )}
       <View style={styles.bottomLine}>
         <Text style={styles.meta}>{position.lots} lots</Text>
         <Text style={styles.meta}>

@@ -168,6 +168,9 @@ export interface ManualTradePrefill {
   pair: Pair;
   direction: "long" | "short";
   nonce: number;
+  /** The London card's tested plan pins these instead of the usual suggestion. */
+  stopLoss?: number;
+  takeProfit?: number;
 }
 
 export function ManualTradeCheck({
@@ -193,14 +196,23 @@ export function ManualTradeCheck({
   // Applied during render (React's "adjust state when a prop changes" pattern) rather than
   // in an effect, so the suggestion fetch below re-runs for the loaded pair/direction.
   const [appliedPrefillNonce, setAppliedPrefillNonce] = useState<number | null>(null);
+  const [entry, setEntry] = useState<number | null>(null);
+  const [stopLoss, setStopLoss] = useState("");
+  const [takeProfit, setTakeProfit] = useState("");
+  // Levels pinned by the London card's tested plan: the SL/TP suggestion below leaves them alone.
+  const [pinned, setPinned] = useState<{ pair: Pair; direction: "long" | "short" } | null>(null);
   if (prefill && prefill.nonce !== appliedPrefillNonce && PAIRS.includes(prefill.pair)) {
     setAppliedPrefillNonce(prefill.nonce);
     setPair(prefill.pair);
     setDirection(prefill.direction);
+    if (prefill.stopLoss !== undefined && prefill.takeProfit !== undefined) {
+      setPinned({ pair: prefill.pair, direction: prefill.direction });
+      setStopLoss(formatPrice(prefill.pair, prefill.stopLoss));
+      setTakeProfit(formatPrice(prefill.pair, prefill.takeProfit));
+    } else {
+      setPinned(null);
+    }
   }
-  const [entry, setEntry] = useState<number | null>(null);
-  const [stopLoss, setStopLoss] = useState("");
-  const [takeProfit, setTakeProfit] = useState("");
   const [riskPct, setRiskPct] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -259,6 +271,7 @@ export function ManualTradeCheck({
         setRegime(body.regime);
         setConfidence(typeof body.confidence === "number" ? body.confidence : null);
         setSuggestionSource(body.suggestionSource ?? null);
+        if (pinned && pinned.pair === pair && pinned.direction === direction) return;
         if (typeof body.stopLoss === "number" && typeof body.takeProfit === "number") {
           setStopLoss(formatPrice(pair, body.stopLoss));
           setTakeProfit(formatPrice(pair, body.takeProfit));

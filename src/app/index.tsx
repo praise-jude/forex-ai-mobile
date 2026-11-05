@@ -47,6 +47,7 @@ import { OnDemandSignalCheck } from "@/components/dashboard/OnDemandSignalCheck"
 import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboard/ManualTradeCheck";
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
 import { HandsOffGate } from "@/components/dashboard/HandsOffLock";
+import { LondonRangeCard } from "@/components/dashboard/LondonRangeCard";
 import type { ManualPlan } from "@/lib/market/manualPlan";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
 import { VoiceAssistantPanel } from "@/components/dashboard/VoiceAssistantPanel";
@@ -303,6 +304,11 @@ export default function DashboardScreen() {
     setManualPrefill({ pair, direction, nonce: Date.now() });
     scrollRef.current?.scrollTo({ y: Math.max(0, manualTradeY.current - 12), animated: true });
   }, []);
+  // The London card's "Use tested plan": the same load, with its stop and target pinned.
+  const loadLondonPlan = useCallback((pair: Pair, plan: { direction: "long" | "short"; stopLoss: number; takeProfit: number }) => {
+    setManualPrefill({ pair, direction: plan.direction, stopLoss: plan.stopLoss, takeProfit: plan.takeProfit, nonce: Date.now() });
+    scrollRef.current?.scrollTo({ y: Math.max(0, manualTradeY.current - 12), animated: true });
+  }, []);
   const selectedPrediction = predictions[selectedPair]?.[selectedTimeframe] ?? null;
 
   // ManualTradeCheck's in-progress plan, drawn on the chart and explained before placing;
@@ -540,6 +546,8 @@ export default function DashboardScreen() {
         <PositionsList />
 
         <HandsOffGate>
+          <LondonRangeCard onUsePlan={loadLondonPlan} />
+
           <OnDemandSignalCheck />
 
           <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />

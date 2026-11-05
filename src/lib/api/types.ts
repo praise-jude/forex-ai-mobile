@@ -411,6 +411,8 @@ export interface OpenPosition {
   takeProfit?: number;
   profit: number;
   clientId?: string;
+  /** Mirrors forex-ai's OpenPosition.placedBy: who placed the trade. */
+  placedBy?: "autopilot" | "manual" | "outside";
   /** Mirrors forex-ai's own OpenPosition.openedAt -- this field already comes back on
    * /api/positions today, it just wasn't declared here (a real drift in this hand-copied
    * mirror). Undefined for a position opened directly on the broker outside either app. */
