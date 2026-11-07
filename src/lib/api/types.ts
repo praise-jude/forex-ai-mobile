@@ -460,6 +460,8 @@ export interface SignalsSnapshot {
   signals: Signal[];
   executedTrades: ExecutedTrade[];
   predictions: PredictionUpdate[];
+  /** False while SMC is switched off on the server -- its panels are hidden then. */
+  smcOn?: boolean;
 }
 
 // Mirrors forex-ai's own types.ts -- "is the market still backing this open position,

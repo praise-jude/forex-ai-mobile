@@ -48,6 +48,7 @@ import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboar
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
 import { HandsOffGate } from "@/components/dashboard/HandsOffLock";
 import { LondonRangeCard } from "@/components/dashboard/LondonRangeCard";
+import { LondonScorecardCard } from "@/components/dashboard/LondonScorecardCard";
 import type { ManualPlan } from "@/lib/market/manualPlan";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
 import { VoiceAssistantPanel } from "@/components/dashboard/VoiceAssistantPanel";
@@ -283,6 +284,8 @@ export default function DashboardScreen() {
   );
 
   const predictions = buildPredictionMap(snapshot?.predictions ?? []);
+  // Hidden until the server says SMC runs (forex-ai's /api/signals smcOn).
+  const smcOn = snapshot?.smcOn === true;
 
   // ManualIdeasPanel's "Load" -- prefills ManualTradeCheck and scrolls to it.
   const scrollRef = useRef<ScrollView>(null);
@@ -470,7 +473,7 @@ export default function DashboardScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Forex AI</Text>
-            <Text style={styles.subtitle}>SMC signals · JUDE / OMINI</Text>
+            <Text style={styles.subtitle}>{smcOn ? "SMC signals" : "London breakout"} · JUDE / OMINI</Text>
           </View>
           <View style={styles.headerRight}>
             <SystemAlertBell />
@@ -506,7 +509,7 @@ export default function DashboardScreen() {
           <TimeframeSelector value={selectedTimeframe} onChange={setSelectedTimeframe} timeframes={ON_DEMAND_TIMEFRAMES} />
         </View>
 
-        <PredictionCard update={selectedPrediction} timeframe={selectedTimeframe} />
+        {smcOn && <PredictionCard update={selectedPrediction} timeframe={selectedTimeframe} />}
 
         <View style={styles.card} onLayout={(e) => (chartY.current = e.nativeEvent.layout.y)}>
           <PriceChart pair={selectedPair} timeframe={selectedTimeframe} prediction={selectedPrediction} plan={manualPlan} />
@@ -545,12 +548,14 @@ export default function DashboardScreen() {
 
         <PositionsList />
 
+        <LondonScorecardCard />
+
         <HandsOffGate>
           <LondonRangeCard onUsePlan={loadLondonPlan} />
 
-          <OnDemandSignalCheck />
+          {smcOn && <OnDemandSignalCheck />}
 
-          <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />
+          {smcOn && <ManualIdeasPanel predictions={snapshot?.predictions ?? []} onLoad={loadManualIdea} />}
 
           <View onLayout={(e) => trackY("manual", e)}>
             <ManualTradeCheck prefill={manualPrefill} onPlanChange={setManualPlan} onShowOnChart={showPlanOnChart} />
