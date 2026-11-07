@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
@@ -24,6 +24,8 @@ interface LondonPair {
   plan: LondonPlan | null;
   lots: number | null;
   sizingNote: string | null;
+  /** Set when the plan is too big: the broker minimum, and what it would risk. */
+  minLot: { lots: number; riskUsd: number; riskPct: number } | null;
 }
 
 const POLL_MS = 30_000;
@@ -65,7 +67,27 @@ export function LondonRangeCard({ onUsePlan }: { onUsePlan: (pair: Pair, plan: L
             </Text>
           )}
           {row.autopilotTook && <Text style={styles.took}>✓ Autopilot already took this break — don&apos;t double it by hand</Text>}
-          {!row.autopilotTook && row.plan && row.sizingNote && <Text style={styles.warn}>Too big for your account: {row.sizingNote}</Text>}
+          {!row.autopilotTook && row.plan && row.sizingNote && <Text style={styles.warn}>Too big for autopilot: {row.sizingNote}</Text>}
+          {!row.autopilotTook && row.plan && row.sizingNote && row.minLot && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                Alert.alert(
+                  "Too big for your account",
+                  `Even ${row.minLot!.lots} lots risks $${row.minLot!.riskUsd.toFixed(2)} (${row.minLot!.riskPct.toFixed(1)}% of your account) if the stop is hit. Load it anyway?`,
+                  [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Load anyway", style: "destructive", onPress: () => onUsePlan(row.pair, row.plan!) },
+                  ]
+                )
+              }
+              style={[styles.button, styles.riskyButton]}
+            >
+              <Text style={[styles.buttonText, styles.riskyText]}>
+                ⚠ Use anyway ({row.plan.direction === "long" ? "BUY" : "SELL"} {row.minLot.lots} lots · risks {row.minLot.riskPct.toFixed(1)}%)
+              </Text>
+            </Pressable>
+          )}
           {!row.autopilotTook && row.plan && !row.sizingNote && (
             <Pressable accessibilityRole="button" onPress={() => onUsePlan(row.pair, row.plan!)} style={styles.button}>
               <Text style={styles.buttonText}>
@@ -90,4 +112,6 @@ const styles = StyleSheet.create({
   warn: { fontSize: 12, color: DashboardColors.amber },
   button: { alignSelf: "flex-start", marginTop: 4, borderRadius: 8, borderWidth: 1, borderColor: "rgba(14,165,233,0.45)", backgroundColor: "rgba(14,165,233,0.12)", paddingHorizontal: 12, paddingVertical: 8 },
   buttonText: { fontSize: 13, fontWeight: "700", color: "#bae6fd" },
+  riskyButton: { borderColor: "rgba(245,158,11,0.5)", backgroundColor: "rgba(245,158,11,0.1)" },
+  riskyText: { color: DashboardColors.amber },
 });

@@ -83,7 +83,9 @@ export type Pair =
 //
 // EUR/USD added 2026-10-27 as its replacement, mirroring forex-ai web (two-window SMC backtest:
 // 90d 39 trades/+1.33R, 180d 73 trades/+1.06R -- see web types.ts).
-export const PAIRS: Pair[] = ["GBP/USD", "EUR/USD", "XAU/USD", "USOIL", "USD/CAD", "XAG/USD"];
+// Gold and silver swapped for AUD/USD and AUD/JPY 2026-11-07, mirroring forex-ai web (pair-by-pair
+// London breakout backtest -- see web types.ts).
+export const PAIRS: Pair[] = ["GBP/USD", "EUR/USD", "AUD/USD", "AUD/JPY", "USD/CAD", "USOIL"];
 
 export interface Candle {
   time: number;
