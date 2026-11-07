@@ -543,3 +543,6 @@ const styles = StyleSheet.create({
   stepperButtonText: { color: DashboardColors.textPrimary, fontSize: 16, fontWeight: "700" },
   stepperValue: { color: DashboardColors.textPrimary, fontSize: 13, fontWeight: "700", minWidth: 42, textAlign: "center" },
 });
+
+// Crash guard: a bad piece of data shows a retry on this screen instead of closing the app.
+export { ScreenErrorBoundary as ErrorBoundary } from "@/components/ScreenErrorBoundary";

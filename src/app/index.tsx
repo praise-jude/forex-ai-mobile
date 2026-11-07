@@ -604,3 +604,6 @@ const styles = StyleSheet.create({
   emptyBody: { fontSize: 13, color: DashboardColors.textSecondary, textAlign: "center" },
   emptyLink: { fontSize: 14, fontWeight: "700", color: DashboardColors.sky, marginTop: 8 },
 });
+
+// Crash guard: a bad piece of data shows a retry on this screen instead of closing the app.
+export { ScreenErrorBoundary as ErrorBoundary } from "@/components/ScreenErrorBoundary";
