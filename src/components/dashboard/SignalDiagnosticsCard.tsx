@@ -20,7 +20,9 @@ function latestForPair(predictions: PredictionUpdate[], pair: Pair, source: Pred
   return predictions.filter((p) => p.pair === pair && p.source === source).sort((a, b) => b.time - a.time)[0];
 }
 
-const ENGINE_LABEL: Record<"smc" | "mean_reversion" | "trend_continuation", string> = { smc: "SMC", mean_reversion: "Range", trend_continuation: "Trend" };
+type EngineSource = "smc" | "mean_reversion" | "trend_continuation";
+const ENGINE_SOURCES: EngineSource[] = ["smc", "mean_reversion", "trend_continuation"];
+const ENGINE_LABEL: Record<EngineSource, string> = { smc: "SMC", mean_reversion: "Range", trend_continuation: "Trend" };
 
 /** The most recent execution attempt for a signal, if any -- a fired signal with no
  * match here simply hasn't been approved/auto-fired yet. Never fabricated. */
@@ -55,7 +57,7 @@ function ExecutionStatus({ trade }: { trade: ExecutedTrade | undefined }) {
  * since each gates on its own screen's focus, only one is ever actually enabled at a
  * time, and usePolledResource makes that a real guarantee.
  */
-function EngineRow({ pair, source, data }: { pair: Pair; source: "smc" | "mean_reversion" | "trend_continuation"; data: SignalsSnapshot }) {
+function EngineRow({ pair, source, data }: { pair: Pair; source: EngineSource; data: SignalsSnapshot }) {
   const update = latestForPair(data.predictions, pair, source);
   // /api/signals leaves out an engine the operator switched off, so its row disappears.
   if (!update && source !== "smc") return null;
@@ -105,17 +107,31 @@ export const SignalDiagnosticsCard = memo(function SignalDiagnosticsCard() {
 
   if (!data) return null;
 
+  // An engine that's off never evaluates, so SMC's row would sit at "evaluating…" forever.
+  const sources = ENGINE_SOURCES.filter((source) =>
+    source === "smc" ? data.smcOn === true : data.predictions.some((p) => p.source === source)
+  );
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Why is AutoPilot trading (or not) right now?</Text>
-      {PAIRS.map((pair) => (
-        <View key={pair} style={styles.pairGroup}>
-          <Text style={styles.pairLabel}>{pair}</Text>
-          <EngineRow pair={pair} source="smc" data={data} />
-          <EngineRow pair={pair} source="mean_reversion" data={data} />
-          <EngineRow pair={pair} source="trend_continuation" data={data} />
+      {sources.length === 0 ? (
+        <View style={styles.pairRow}>
+          <Text style={styles.detailText}>
+            Only the London breakout trades now. It watches each pair from 8am to noon Nigeria time (07:00–11:00 UTC) on
+            weekdays — see the readiness checklist on the Dashboard, and the London check-in message after each window.
+          </Text>
         </View>
-      ))}
+      ) : (
+        PAIRS.map((pair) => (
+          <View key={pair} style={styles.pairGroup}>
+            <Text style={styles.pairLabel}>{pair}</Text>
+            {sources.map((source) => (
+              <EngineRow key={source} pair={pair} source={source} data={data} />
+            ))}
+          </View>
+        ))
+      )}
     </View>
   );
 });

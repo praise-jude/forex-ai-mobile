@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolledResource } from "@/lib/api/usePolledResource";
-import type { CalibrationStatus, DimensionTier, JournalResponse, SignerBCalibrationBucket } from "@/lib/api/types";
+import type { CalibrationStatus, DimensionTier, JournalResponse, SignalsSnapshot, SignerBCalibrationBucket } from "@/lib/api/types";
 import { DashboardColors } from "@/constants/dashboardColors";
 import { ProgressBar } from "./ProgressBar";
 
@@ -105,8 +105,11 @@ export const ConfidenceCalibrationCard = memo(function ConfidenceCalibrationCard
   const api = useApi();
   const isFocused = useIsFocused();
   const { data } = usePolledResource("trade-journal", () => api.get<JournalResponse>("/api/trade-journal"), POLL_INTERVAL_MS, isFocused);
+  // Both scorecards grade SMC's confidence tiers, which mean nothing while SMC is off.
+  // Same "signals" key (and 10s interval) as SignalDiagnosticsCard, so no extra request.
+  const { data: signals } = usePolledResource("signals", () => api.get<SignalsSnapshot>("/api/signals"), 10000, isFocused);
 
-  if (!data) return null;
+  if (!data || signals?.smcOn !== true) return null;
 
   return (
     <View style={styles.container}>
