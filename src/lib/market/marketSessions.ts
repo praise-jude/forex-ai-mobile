@@ -21,7 +21,9 @@ interface SessionConfig {
 }
 
 const SESSIONS: SessionConfig[] = [
-  { id: "sydney", label: "Sydney", timeZone: "Australia/Sydney", startHour: 22, endHour: 7, currencies: ["AUD", "NZD"] },
+  // 07:00-16:00 Sydney time. It was 22:00-07:00 Sydney time until 2026-11-08 -- the
+  // usual "22:00-07:00" quote is in UTC, so the panel showed Sydney open over London's lunch.
+  { id: "sydney", label: "Sydney", timeZone: "Australia/Sydney", startHour: 7, endHour: 16, currencies: ["AUD", "NZD"] },
   { id: "tokyo", label: "Tokyo", timeZone: null, startHour: 0, endHour: 9, currencies: ["JPY", "AUD", "NZD"] },
   { id: "london", label: "London", timeZone: "Europe/London", startHour: 8, endHour: 17, currencies: ["GBP", "EUR", "CHF"] },
   { id: "newyork", label: "New York", timeZone: "America/New_York", startHour: 8, endHour: 17, currencies: ["USD", "CAD"] },
@@ -48,7 +50,24 @@ function hourFor(config: SessionConfig, utcMs: number): number {
   return config.timeZone ? localHour(utcMs, config.timeZone) : new Date(utcMs).getUTCHours();
 }
 
+const NY_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false });
+
+/** The forex weekend: Friday 5pm to Sunday 5pm New York time (mirrors forex-ai's marketHours.ts). */
+function isForexWeekend(utcMs: number): boolean {
+  const parts = NY_WEEKDAY_FORMATTER.formatToParts(new Date(utcMs));
+  const weekday = parts.find((part) => part.type === "weekday")?.value;
+  const rawHour = Number(parts.find((part) => part.type === "hour")?.value);
+  const hour = rawHour === 24 ? 0 : rawHour;
+  if (weekday === "Sat") return true;
+  if (weekday === "Sun") return hour < 17;
+  if (weekday === "Fri") return hour >= 17;
+  return false;
+}
+
 function isOpenAt(config: SessionConfig, utcMs: number): boolean {
+  // Every session is closed while the forex market is shut for the weekend -- the panel
+  // said "London OPEN" on a Sunday (2026-11-08).
+  if (isForexWeekend(utcMs)) return false;
   const hour = hourFor(config, utcMs);
   if (config.startHour < config.endHour) return hour >= config.startHour && hour < config.endHour;
   // Midnight-crossing window (e.g. Sydney 22 -> 7): open if at/after the start hour OR
@@ -62,7 +81,8 @@ function isOpenAt(config: SessionConfig, utcMs: number): boolean {
 // evaluates the same isOpenAt() the rest of this module uses, at successive real
 // instants, so it's correct by construction for every zone/window shape above.
 const SEARCH_STEP_MS = 5 * 60_000;
-const MAX_SEARCH_MS = 48 * 60 * 60_000;
+// 72h: from Friday's close, London next opens on Monday morning, about 58 hours later.
+const MAX_SEARCH_MS = 72 * 60 * 60_000;
 
 function findNextTransition(config: SessionConfig, utcMs: number): { atMs: number; toOpen: boolean } {
   const startState = isOpenAt(config, utcMs);
@@ -80,7 +100,7 @@ function findNextTransition(config: SessionConfig, utcMs: number): { atMs: numbe
       return { atMs: hi, toOpen: !startState };
     }
   }
-  // Every real config window above flips within 24h, so this is unreachable in
+  // Every real config window above flips within 72h, weekends included, so this is unreachable in
   // practice -- fails loudly rather than silently returning a made-up transition.
   throw new Error(`marketSessions: no transition found for "${config.id}" within ${MAX_SEARCH_MS}ms`);
 }

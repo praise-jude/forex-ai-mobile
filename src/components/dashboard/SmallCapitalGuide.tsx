@@ -3,7 +3,7 @@ import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
 import type { SystemHealthResponse } from "@/lib/api/types";
-import { AUTOPILOT_FX_BALANCE, capitalGuide, LOWER_RISK_BALANCE } from "@/lib/market/capitalGuide";
+import { capitalGuide } from "@/lib/market/capitalGuide";
 import { DashboardColors } from "@/constants/dashboardColors";
 
 const POLL_MS = 60_000;
@@ -25,7 +25,7 @@ export function SmallCapitalGuide() {
       </View>
       {g.unlocked.map((t) => (
         <View key={t.minBalance} style={{ gap: 1 }}>
-          <Text style={styles.unlocked}>✅ Trade now: {t.pairs.join(", ")}</Text>
+          <Text style={styles.unlocked}>✅ Fits your balance: {t.pairs.join(", ")}</Text>
           <Text style={styles.note}>{t.note}</Text>
         </View>
       ))}
@@ -48,8 +48,8 @@ export function SmallCapitalGuide() {
         </View>
       )}
       <Text style={styles.noteMuted}>
-        Always keep the stop loss. At about {money(AUTOPILOT_FX_BALANCE)} the autopilot starts placing EUR/USD, GBP/USD and USD/CAD by
-        itself; from about {money(LOWER_RISK_BALANCE)}, consider lowering Risk per trade to 1%.
+        Always keep the stop loss. The autopilot trades the London breakout on the five currency pairs, 8am to noon Nigeria time,
+        Monday to Friday. Forex is closed at weekends.
       </Text>
     </View>
   );
