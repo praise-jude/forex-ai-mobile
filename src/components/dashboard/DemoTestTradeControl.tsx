@@ -82,7 +82,7 @@ export function DemoTestTradeControl() {
   return (
     <View style={styles.container}>
       <Text style={styles.subtitle}>
-        Proves the real signal → risk-check → sizing → broker pipeline works, independent of whether SMC/the range engine currently find a
+        Proves the real signal → risk-check → sizing → broker pipeline works, independent of whether the autopilot currently finds a
         qualifying setup.
       </Text>
       <View style={styles.selectRow}>

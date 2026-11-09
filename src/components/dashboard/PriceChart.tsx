@@ -126,7 +126,7 @@ export function PriceChart({
     <View>
       <View style={styles.headerRow}>
         <Text style={styles.pairLabel}>{pair}</Text>
-        <Text style={styles.timeframeLabel}>{timeframe} · SMC signal timeframe</Text>
+        <Text style={styles.timeframeLabel}>{timeframe} chart</Text>
       </View>
       <View style={styles.chartBox} onLayout={onLayout}>
         {candles.length === 0 || width === 0 ? (

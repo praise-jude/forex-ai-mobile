@@ -207,7 +207,7 @@ function NotificationSettingsSection() {
         disabled={disabled}
       />
       <ToggleRow
-        label="Killzone opened/closed"
+        label="Trading window opened/closed"
         value={prefs?.sessionAlerts ?? true}
         onChange={(v) => setPref("sessionAlerts", v)}
         disabled={disabled}
