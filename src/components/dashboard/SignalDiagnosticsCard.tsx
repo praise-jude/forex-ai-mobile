@@ -118,8 +118,9 @@ export const SignalDiagnosticsCard = memo(function SignalDiagnosticsCard() {
       {sources.length === 0 ? (
         <View style={styles.pairRow}>
           <Text style={styles.detailText}>
-            Only the London breakout trades now. It watches each pair from 8am to noon Nigeria time (07:00–11:00 UTC) on
-            weekdays — see the readiness checklist on the Dashboard, and the London check-in message after each window.
+            Only the breakouts trade now: London from 8am to noon Nigeria time (07:00–11:00 UTC) and, while its switch is on,
+            Tokyo from 1am to 5am (00:00–04:00 UTC), on weekdays — see the readiness checklist on the Dashboard, and the London
+            check-in message after each morning window.
           </Text>
         </View>
       ) : (
