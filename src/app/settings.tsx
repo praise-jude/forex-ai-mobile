@@ -17,6 +17,7 @@ import { ExecutionPolicyControl } from "@/components/dashboard/ExecutionPolicyCo
 import { RiskSettingControl } from "@/components/dashboard/RiskSettingControl";
 import { SameBetGuardControl } from "@/components/dashboard/SameBetGuardControl";
 import { TokyoBreakoutControl } from "@/components/dashboard/TokyoBreakoutControl";
+import { HowToUseButton } from "@/components/dashboard/HowToUseButton";
 import { ProfitGuardControl } from "@/components/dashboard/ProfitGuardControl";
 import { EngineTogglesControl } from "@/components/dashboard/EngineTogglesControl";
 import { MaintenanceControl } from "@/components/dashboard/MaintenanceControl";
@@ -239,6 +240,7 @@ function TradingControlsSection() {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Live controls</Text>
+      <HowToUseButton />
       <EngineModeControl />
       <View style={styles.controlsDivider} />
       <AutopilotLockControl />
