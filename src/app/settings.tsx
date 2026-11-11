@@ -15,6 +15,7 @@ import { KillSwitchControl } from "@/components/dashboard/KillSwitchControl";
 import { EmergencyStopControl } from "@/components/dashboard/EmergencyStopControl";
 import { ExecutionPolicyControl } from "@/components/dashboard/ExecutionPolicyControl";
 import { RiskSettingControl } from "@/components/dashboard/RiskSettingControl";
+import { SameBetGuardControl } from "@/components/dashboard/SameBetGuardControl";
 import { ProfitGuardControl } from "@/components/dashboard/ProfitGuardControl";
 import { EngineTogglesControl } from "@/components/dashboard/EngineTogglesControl";
 import { MaintenanceControl } from "@/components/dashboard/MaintenanceControl";
@@ -248,6 +249,8 @@ function TradingControlsSection() {
       <ExecutionPolicyControl />
       <View style={styles.controlsDivider} />
       <RiskSettingControl />
+      <View style={styles.controlsDivider} />
+      <SameBetGuardControl />
       <View style={styles.controlsDivider} />
       <ProfitGuardControl />
       <View style={styles.controlsDivider} />
