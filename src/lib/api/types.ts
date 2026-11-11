@@ -883,7 +883,7 @@ export interface BacktestRequest {
   engine?: BacktestEngine;
 }
 
-export type BacktestEngine = "smc" | "mean_reversion" | "trend_continuation" | "london_breakout" | "breakout_4h";
+export type BacktestEngine = "smc" | "mean_reversion" | "trend_continuation" | "london_breakout" | "tokyo_breakout" | "breakout_4h";
 
 export type BacktestStatus =
   | "queued"
