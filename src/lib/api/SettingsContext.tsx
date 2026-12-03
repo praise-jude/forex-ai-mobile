@@ -7,7 +7,14 @@ const PASSWORD_KEY = "forexai.password";
 
 // Ships pointed at the deployed dashboard by default -- the password is left blank
 // since it's a secret the operator sets per-deployment, never something to hardcode here.
-const DEFAULT_SERVER_URL = "https://forex-ai.up.railway.app";
+const DEFAULT_SERVER_URL = "https://forex.royalmancloud.com";
+
+// The dashboard moved off Railway (2026-12-02). A phone that saved the old address in its
+// secure store would keep calling a site that no longer exists, so a stored Railway address
+// is swapped for the new default on load. Any other address the operator typed is respected.
+function isRetiredServerUrl(url: string): boolean {
+  return /\.up\.railway\.app(\/|$)/i.test(url.trim());
+}
 
 interface SettingsState {
   serverUrl: string;
@@ -34,7 +41,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         SecureStore.getItemAsync(PASSWORD_KEY),
       ]);
       if (cancelled) return;
-      if (storedUrl) setServerUrlState(storedUrl);
+      if (storedUrl && isRetiredServerUrl(storedUrl)) {
+        setServerUrlState(DEFAULT_SERVER_URL);
+        await SecureStore.setItemAsync(SERVER_URL_KEY, DEFAULT_SERVER_URL);
+      } else if (storedUrl) {
+        setServerUrlState(storedUrl);
+      }
       if (storedPassword) setPasswordState(storedPassword);
       setLoaded(true);
     })();
