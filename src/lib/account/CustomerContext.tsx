@@ -18,7 +18,7 @@ interface CustomerState {
   isSignedIn: boolean;
   /** The Authorization header for customer-only endpoints (/api/account/*), or null when signed out. */
   customerAuthHeader: string | null;
-  signUp: (input: { email: string; password: string; name?: string }) => Promise<string | null>;
+  signUp: (input: { email: string; password: string; name?: string; acceptTerms: boolean }) => Promise<string | null>;
   signIn: (input: { email: string; password: string }) => Promise<string | null>;
   signOut: () => Promise<void>;
   /** Called when the server says the saved session is no longer valid. */
@@ -90,7 +90,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     [serverUrl, save]
   );
 
-  const signUp = useCallback((input: { email: string; password: string; name?: string }) => authenticate("signup", input), [authenticate]);
+  const signUp = useCallback((input: { email: string; password: string; name?: string; acceptTerms: boolean }) => authenticate("signup", input), [authenticate]);
   const signIn = useCallback((input: { email: string; password: string }) => authenticate("signin", input), [authenticate]);
 
   const signOut = useCallback(async () => {

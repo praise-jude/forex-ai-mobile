@@ -56,6 +56,8 @@ function SignedOut() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const { serverUrl } = useSettings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,14 +65,15 @@ function SignedOut() {
     setError(null);
     if (!email.includes("@")) return setError("Enter a valid email address.");
     if (mode === "signup" && password.length < 8) return setError("Password must be at least 8 characters.");
+    if (mode === "signup" && !agreed) return setError("Please agree to the terms, privacy policy and risk warning.");
     setBusy(true);
     const result =
       mode === "signup"
-        ? await signUp({ email: email.trim(), password, name: name.trim() || undefined })
+        ? await signUp({ email: email.trim(), password, name: name.trim() || undefined, acceptTerms: agreed })
         : await signIn({ email: email.trim(), password });
     setBusy(false);
     if (result) setError(result);
-  }, [mode, email, password, name, signIn, signUp]);
+  }, [mode, email, password, name, agreed, signIn, signUp]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -103,9 +106,23 @@ function SignedOut() {
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
         />
 
+        {mode === "signup" && (
+          <View style={styles.agreeRow}>
+            <Pressable onPress={() => setAgreed(!agreed)} style={[styles.checkbox, agreed && styles.checkboxOn]} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
+              {agreed && <Text style={styles.checkMark}>✓</Text>}
+            </Pressable>
+            <Text style={styles.agreeText}>
+              I agree to the{" "}
+              <Text style={styles.agreeLink} onPress={() => void Linking.openURL(`${serverUrl}/legal/terms`)}>terms</Text>, the{" "}
+              <Text style={styles.agreeLink} onPress={() => void Linking.openURL(`${serverUrl}/legal/privacy`)}>privacy policy</Text> and the{" "}
+              <Text style={styles.agreeLink} onPress={() => void Linking.openURL(`${serverUrl}/legal/risk`)}>risk warning</Text>. I understand I can lose money.
+            </Text>
+          </View>
+        )}
+
         {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable style={[styles.button, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
+        <Pressable style={[styles.button, (busy || (mode === "signup" && !agreed)) && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{mode === "signup" ? "Create account" : "Sign in"}</Text>}
         </Pressable>
 
@@ -255,6 +272,12 @@ const styles = StyleSheet.create({
   error: { color: DashboardColors.rose, fontSize: 13 },
   button: { backgroundColor: "#0284c7", borderRadius: 8, paddingVertical: 12, alignItems: "center", marginTop: 4 },
   buttonText: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  agreeRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  checkbox: { width: 22, height: 22, borderRadius: 5, borderWidth: 1, borderColor: DashboardColors.textMuted, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  checkboxOn: { backgroundColor: "#0284c7", borderColor: "#0284c7" },
+  checkMark: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  agreeText: { flex: 1, fontSize: 12, lineHeight: 17, color: DashboardColors.textSecondary },
+  agreeLink: { color: DashboardColors.sky },
   link: { color: DashboardColors.sky, textAlign: "center", marginTop: 6, fontSize: 13 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   smallButton: { borderWidth: 1, borderColor: DashboardColors.border, backgroundColor: DashboardColors.surfaceAlt, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
