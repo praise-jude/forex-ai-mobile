@@ -139,6 +139,8 @@ function SignedIn() {
   const { serverUrl } = useSettings();
   const [feed, setFeed] = useState<CustomerFeed | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server says the subscription is needed (HTTP 402): the server's own words.
+  const [paywall, setPaywall] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -151,11 +153,21 @@ function SignedIn() {
           if (!cancelled) await clearSession();
           return;
         }
+        if (res.status === 402) {
+          const body = (await res.json().catch(() => null)) as { message?: string } | null;
+          if (!cancelled) {
+            setFeed(null);
+            setError(null);
+            setPaywall(body?.message ?? "Subscribe to see trade ideas.");
+          }
+          return;
+        }
         if (!res.ok) throw new Error("Could not load signals.");
         const json = (await res.json()) as CustomerFeed;
         if (!cancelled) {
           setFeed(json);
           setError(null);
+          setPaywall(null);
         }
       } catch {
         if (!cancelled) setError("Could not reach the server. Pull to retry in a moment.");
@@ -186,8 +198,20 @@ function SignedIn() {
         <Text style={styles.guideButtonText}>Setup guide: broker and MetaApi</Text>
       </Pressable>
 
+      {paywall && (
+        <View style={styles.card}>
+          <Text style={styles.pair}>Subscription needed</Text>
+          <Text style={styles.muted}>{paywall}</Text>
+          {/* Payment is on the website (Paystack's hosted page), so no card details ever touch the app. */}
+          <Pressable style={styles.button} onPress={() => void Linking.openURL(`${serverUrl}/account`)}>
+            <Text style={styles.buttonText}>Open the website to pay</Text>
+          </Pressable>
+          <Text style={styles.meta}>Sign in on the website with the same email. Come back here when your payment is confirmed.</Text>
+        </View>
+      )}
+
       {error && <Text style={styles.error}>{error}</Text>}
-      {!feed && !error && <ActivityIndicator color={DashboardColors.sky} style={{ marginTop: 24 }} />}
+      {!feed && !error && !paywall && <ActivityIndicator color={DashboardColors.sky} style={{ marginTop: 24 }} />}
 
       {feed && feed.signals.length === 0 && (
         <View style={styles.card}>
