@@ -33,6 +33,10 @@ export default function AppTabs() {
           <TabTrigger name="backtest" href="/backtest" asChild>
             <TabButton>Backtest</TabButton>
           </TabTrigger>
+          {/* Cast: the generated typed-routes file only learns about /account the next time the dev server runs. */}
+          <TabTrigger name="account" href={"/account" as never} asChild>
+            <TabButton>Account</TabButton>
+          </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
             <TabButton>Settings</TabButton>
           </TabTrigger>
