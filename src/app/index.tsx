@@ -48,7 +48,7 @@ import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboar
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
 import { HandsOffGate } from "@/components/dashboard/HandsOffLock";
 import { LondonRangeCard } from "@/components/dashboard/LondonRangeCard";
-import { LondonScorecardCard } from "@/components/dashboard/LondonScorecardCard";
+import { Breakout4hScorecardCard, LondonScorecardCard } from "@/components/dashboard/LondonScorecardCard";
 import { MarketTypeCard } from "@/components/dashboard/MarketTypeCard";
 import type { ManualPlan } from "@/lib/market/manualPlan";
 import { SignalToastStack, type ToastEntry } from "@/components/dashboard/SignalToast";
@@ -550,6 +550,7 @@ export default function DashboardScreen() {
         <PositionsList />
 
         <LondonScorecardCard />
+        <Breakout4hScorecardCard />
 
         <MarketTypeCard />
 

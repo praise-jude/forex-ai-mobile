@@ -45,20 +45,29 @@ function Row({ label, stats }: { label: string; stats: ScorecardStats }) {
 
 /** RN port of forex-ai's LondonScorecardCard: live London breakout results against the test. */
 export function LondonScorecardCard() {
-  const [account, setAccount] = useState<"live" | "demo">("live");
-  return <ScorecardView key={account} account={account} onAccount={setAccount} />;
+  return <ScorecardCard path="/api/london-scorecard" title="📊 London breakout scorecard" />;
 }
 
-function ScorecardView({ account, onAccount }: { account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
+/** The same card for the 4h breakout. */
+export function Breakout4hScorecardCard() {
+  return <ScorecardCard path="/api/breakout-4h-scorecard" title="📊 4H breakout scorecard" />;
+}
+
+function ScorecardCard({ path, title }: { path: string; title: string }) {
+  const [account, setAccount] = useState<"live" | "demo">("live");
+  return <ScorecardView key={account} path={path} title={title} account={account} onAccount={setAccount} />;
+}
+
+function ScorecardView({ path, title, account, onAccount }: { path: string; title: string; account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
   const api = useApi();
   const isFocused = useIsFocused();
-  const { data } = usePolling(() => api.get<Scorecard>(`/api/london-scorecard?account=${account}`), POLL_MS, isFocused);
+  const { data } = usePolling(() => api.get<Scorecard>(`${path}?account=${account}`), POLL_MS, isFocused);
   // Before the first answer the card still shows its switch, so you can always go back to Live.
   if (!data && account === "live") return null;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>📊 London breakout scorecard</Text>
+        <Text style={styles.title}>{title}</Text>
         <View style={styles.toggle}>
           {(["live", "demo"] as const).map((key) => (
             <Pressable key={key} onPress={() => onAccount(key)} style={[styles.toggleBtn, account === key && styles.toggleOn]}>
