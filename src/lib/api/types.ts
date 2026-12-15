@@ -191,6 +191,8 @@ export interface DimensionScore {
 // data, never guessed client-side.
 export type NoTradeReason =
   | { code: "outside_killzone" }
+  | { code: "daily_trend_against"; impliedDirection: "long" | "short"; d1: string }
+  | { code: "weekend_close_blackout"; impliedDirection: "long" | "short"; hoursUntilClose: number }
   | { code: "no_setup" }
   | {
       code: "trend_disagreement";

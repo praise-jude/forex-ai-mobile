@@ -56,6 +56,12 @@ function describeReason(reason: NoTradeReason): string {
   switch (reason.code) {
     case "outside_killzone":
       return "Outside the London/New York killzone -- the SMC engine only evaluates setups during active institutional trading sessions.";
+    case "daily_trend_against":
+      return `A London breakout pointed ${reason.impliedDirection}, but the daily trend is ${reason.d1}, so the trend filter skipped it.`;
+    case "weekend_close_blackout": {
+      const directionWord = reason.impliedDirection === "long" ? "buy" : "sell";
+      return `A ${directionWord} setup formed, but the weekly close is only about ${reason.hoursUntilClose} hour${reason.hoursUntilClose === 1 ? "" : "s"} away -- holding off so this doesn't sit through the weekend gap.`;
+    }
     case "no_setup":
       return "No qualifying setup right now -- no recent liquidity sweep with a confirming structure break and a freshly-tagged order block or fair value gap.";
     case "trend_disagreement": {

@@ -29,6 +29,8 @@ import { ConnectionStatusBadge } from "@/components/dashboard/ConnectionStatusBa
 import { SystemAlertBell } from "@/components/dashboard/SystemAlertBell";
 import { MarketSessionsPanel } from "@/components/dashboard/MarketSessionsPanel";
 import { RiskGuardianBanner } from "@/components/dashboard/RiskGuardianBanner";
+import { ClosestToFiringPanel } from "@/components/dashboard/ClosestToFiringPanel";
+import { EngineConflictBanner } from "@/components/dashboard/EngineConflictBanner";
 import { MarketClosedBanner } from "@/components/dashboard/MarketClosedBanner";
 import { DegradedModeBanner } from "@/components/dashboard/DegradedModeBanner";
 import { UpdateAvailableBanner } from "@/components/dashboard/UpdateAvailableBanner";
@@ -286,6 +288,7 @@ export default function DashboardScreen() {
   );
 
   const predictions = buildPredictionMap(snapshot?.predictions ?? []);
+  const flatPredictions = Object.values(predictions).flatMap((byTimeframe) => Object.values(byTimeframe ?? {})) as PredictionUpdate[];
   // Hidden until the server says SMC runs (forex-ai's /api/signals smcOn).
   const smcOn = snapshot?.smcOn === true;
 
@@ -496,6 +499,8 @@ export default function DashboardScreen() {
 
         <DegradedModeBanner />
 
+        {smcOn && <EngineConflictBanner predictions={flatPredictions} />}
+
         <MarketClosedBanner />
 
         <UpdateAvailableBanner />
@@ -554,6 +559,8 @@ export default function DashboardScreen() {
 
         <LondonScorecardCard />
         <Breakout4hScorecardCard />
+
+        {smcOn && <ClosestToFiringPanel predictions={flatPredictions} />}
 
         <MarketTypeCard />
 
