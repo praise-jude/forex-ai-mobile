@@ -29,6 +29,7 @@ import { ConnectionStatusBadge } from "@/components/dashboard/ConnectionStatusBa
 import { SystemAlertBell } from "@/components/dashboard/SystemAlertBell";
 import { MarketSessionsPanel } from "@/components/dashboard/MarketSessionsPanel";
 import { RiskGuardianBanner } from "@/components/dashboard/RiskGuardianBanner";
+import { MarketClosedBanner } from "@/components/dashboard/MarketClosedBanner";
 import { DegradedModeBanner } from "@/components/dashboard/DegradedModeBanner";
 import { UpdateAvailableBanner } from "@/components/dashboard/UpdateAvailableBanner";
 import { WhyNoTradeButton } from "@/components/dashboard/WhyNoTradeButton";
@@ -494,6 +495,8 @@ export default function DashboardScreen() {
         <SmallCapitalGuide />
 
         <DegradedModeBanner />
+
+        <MarketClosedBanner />
 
         <UpdateAvailableBanner />
 

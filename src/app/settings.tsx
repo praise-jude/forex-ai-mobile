@@ -19,6 +19,10 @@ import { SameBetGuardControl } from "@/components/dashboard/SameBetGuardControl"
 import { TokyoBreakoutControl } from "@/components/dashboard/TokyoBreakoutControl";
 import { LondonTrendControl } from "@/components/dashboard/LondonTrendControl";
 import { Breakout4hControl } from "@/components/dashboard/Breakout4hControl";
+import { DemoShadowControl } from "@/components/dashboard/DemoShadowControl";
+import { GrowthLadderControl } from "@/components/dashboard/GrowthLadderControl";
+import { LondonStopControl } from "@/components/dashboard/LondonStopControl";
+import { ParityCard } from "@/components/dashboard/ParityCard";
 import { HowToUseButton } from "@/components/dashboard/HowToUseButton";
 import { ProfitGuardControl } from "@/components/dashboard/ProfitGuardControl";
 import { EngineTogglesControl } from "@/components/dashboard/EngineTogglesControl";
@@ -263,6 +267,12 @@ function TradingControlsSection() {
       <View style={styles.controlsDivider} />
       <Breakout4hControl />
       <View style={styles.controlsDivider} />
+      <DemoShadowControl />
+      <View style={styles.controlsDivider} />
+      <GrowthLadderControl />
+      <View style={styles.controlsDivider} />
+      <LondonStopControl />
+      <View style={styles.controlsDivider} />
       <ProfitGuardControl />
       <View style={styles.controlsDivider} />
       <EngineTogglesControl />
@@ -463,6 +473,7 @@ export default function SettingsScreen() {
 
         {isConfigured && <SystemHealthCard />}
         {isConfigured && <TradingControlsSection />}
+        {isConfigured && <ParityCard />}
         {isConfigured && <ExecutionConfigCard />}
         {isConfigured && <CorrelationCard />}
         {isConfigured && <ConfidenceCalibrationCard />}
