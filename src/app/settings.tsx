@@ -22,6 +22,7 @@ import { Breakout4hControl } from "@/components/dashboard/Breakout4hControl";
 import { DemoShadowControl } from "@/components/dashboard/DemoShadowControl";
 import { GrowthLadderControl } from "@/components/dashboard/GrowthLadderControl";
 import { LondonStopControl } from "@/components/dashboard/LondonStopControl";
+import { EngineSwitchControl } from "@/components/dashboard/EngineSwitchControl";
 import { ParityCard } from "@/components/dashboard/ParityCard";
 import { HowToUseButton } from "@/components/dashboard/HowToUseButton";
 import { ProfitGuardControl } from "@/components/dashboard/ProfitGuardControl";
@@ -266,6 +267,12 @@ function TradingControlsSection() {
       <LondonTrendControl />
       <View style={styles.controlsDivider} />
       <Breakout4hControl />
+      <View style={styles.controlsDivider} />
+      <EngineSwitchControl engine="smc" />
+      <View style={styles.controlsDivider} />
+      <EngineSwitchControl engine="mean_reversion" />
+      <View style={styles.controlsDivider} />
+      <EngineSwitchControl engine="trend_continuation" />
       <View style={styles.controlsDivider} />
       <DemoShadowControl />
       <View style={styles.controlsDivider} />

@@ -21,6 +21,7 @@ interface Scorecard {
   advice: string;
   test: { winRatePct: number; averageR: number; profitFactor: number };
   minTrades: number;
+  engineOn?: boolean;
 }
 
 const POLL_MS = 5 * 60_000;
@@ -53,17 +54,24 @@ export function Breakout4hScorecardCard() {
   return <ScorecardCard path="/api/breakout-4h-scorecard" title="📊 4H breakout scorecard" />;
 }
 
-function ScorecardCard({ path, title }: { path: string; title: string }) {
-  const [account, setAccount] = useState<"live" | "demo">("live");
-  return <ScorecardView key={account} path={path} title={title} account={account} onAccount={setAccount} />;
+/** The same card for SMC, Range or Trend. It hides until the engine is on or has traded. */
+export function EngineScorecardCard({ engine, name }: { engine: "smc" | "mean_reversion" | "trend_continuation"; name: string }) {
+  return <ScorecardCard path={`/api/engine-scorecard?engine=${engine}`} title={`📊 ${name} scorecard`} hideWhenOff />;
 }
 
-function ScorecardView({ path, title, account, onAccount }: { path: string; title: string; account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
+function ScorecardCard({ path, title, hideWhenOff = false }: { path: string; title: string; hideWhenOff?: boolean }) {
+  const [account, setAccount] = useState<"live" | "demo">("live");
+  return <ScorecardView key={account} path={path} title={title} account={account} onAccount={setAccount} hideWhenOff={hideWhenOff} />;
+}
+
+function ScorecardView({ path, title, account, onAccount, hideWhenOff }: { path: string; title: string; account: "live" | "demo"; onAccount: (a: "live" | "demo") => void; hideWhenOff: boolean }) {
   const api = useApi();
   const isFocused = useIsFocused();
-  const { data } = usePolling(() => api.get<Scorecard>(`${path}?account=${account}`), POLL_MS, isFocused);
+  const { data } = usePolling(() => api.get<Scorecard>(`${path}${path.includes("?") ? "&" : "?"}account=${account}`), POLL_MS, isFocused);
   // Before the first answer the card still shows its switch, so you can always go back to Live.
   if (!data && account === "live") return null;
+  // An engine that is off and has never traded keeps its card out of the way.
+  if (hideWhenOff && data && data.engineOn === false && data.sinceStart.trades === 0 && account === "live") return null;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
