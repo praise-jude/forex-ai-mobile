@@ -8,6 +8,18 @@ import { DashboardColors } from "@/constants/dashboardColors";
 
 const POLL_INTERVAL_MS = 3000;
 
+/** No price for this long, while the broker says it is connected and a market is open, means the prices are stuck. */
+const STALE_AFTER_MS = 90_000;
+
+/** Forex, metals and oil close for the weekend: from about Friday 21:00 UTC to Sunday 22:30 UTC (a little wide on purpose,
+ * so the warning never shows while the markets are shut). */
+function isWeekendClosed(nowMs: number): boolean {
+  const d = new Date(nowMs);
+  const day = d.getUTCDay();
+  const hours = d.getUTCHours() + d.getUTCMinutes() / 60;
+  return day === 6 || (day === 5 && hours >= 21) || (day === 0 && hours < 22.5);
+}
+
 function formatDowntime(sinceMs: number, nowMs: number): string {
   const minutes = Math.max(0, Math.round((nowMs - sinceMs) / 60_000));
   if (minutes < 1) return "under a minute";
@@ -45,7 +57,16 @@ export function DegradedModeBanner() {
     return () => clearInterval(id);
   }, [isFocused]);
 
-  if (!data || data.status !== "disconnected") return null;
+  if (!data) return null;
+  if (data.status === "live" && data.lastUpdateAt && now - data.lastUpdateAt > STALE_AFTER_MS && !isWeekendClosed(now)) {
+    return (
+      <View style={styles.staleBanner}>
+        <Text style={styles.staleTitle}>Prices look stuck: no new price for {formatDowntime(data.lastUpdateAt, now)}.</Text>
+        <Text style={styles.body}>The broker says it is connected, but nothing new has arrived. Pull down to refresh. If it stays like this, check the trades in your MT5 app.</Text>
+      </View>
+    );
+  }
+  if (data.status !== "disconnected") return null;
 
   return (
     <View style={styles.banner}>
@@ -70,6 +91,16 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 4,
   },
+  staleBanner: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#92400e",
+    backgroundColor: "rgba(146,64,14,0.25)",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 4,
+  },
+  staleTitle: { fontSize: 13, fontWeight: "800", color: DashboardColors.amber },
   title: { fontSize: 13, fontWeight: "800", color: DashboardColors.rose },
   body: { fontSize: 12, color: DashboardColors.textPrimary },
 });
