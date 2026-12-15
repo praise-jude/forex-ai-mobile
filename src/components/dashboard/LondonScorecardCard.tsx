@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useApi } from "@/lib/api/client";
 import { usePolling } from "@/lib/api/usePolling";
@@ -44,26 +45,53 @@ function Row({ label, stats }: { label: string; stats: ScorecardStats }) {
 
 /** RN port of forex-ai's LondonScorecardCard: live London breakout results against the test. */
 export function LondonScorecardCard() {
+  const [account, setAccount] = useState<"live" | "demo">("live");
+  return <ScorecardView key={account} account={account} onAccount={setAccount} />;
+}
+
+function ScorecardView({ account, onAccount }: { account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
   const api = useApi();
   const isFocused = useIsFocused();
-  const { data } = usePolling(() => api.get<Scorecard>("/api/london-scorecard"), POLL_MS, isFocused);
-  if (!data) return null;
+  const { data } = usePolling(() => api.get<Scorecard>(`/api/london-scorecard?account=${account}`), POLL_MS, isFocused);
+  // Before the first answer the card still shows its switch, so you can always go back to Live.
+  if (!data && account === "live") return null;
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>📊 London breakout scorecard</Text>
-      <Row label="This week" stats={data.week} />
-      <Row label="Since start" stats={data.sinceStart} />
-      <Text style={styles.meta}>
-        The honest test expects about {data.test.winRatePct}% wins and a profit factor of {data.test.profitFactor}. Judged after {data.minTrades} trades.
-      </Text>
-      <Text style={[styles.advice, { color: VERDICT_COLOR[data.verdict] }]}>{data.advice}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>📊 London breakout scorecard</Text>
+        <View style={styles.toggle}>
+          {(["live", "demo"] as const).map((key) => (
+            <Pressable key={key} onPress={() => onAccount(key)} style={[styles.toggleBtn, account === key && styles.toggleOn]}>
+              <Text style={[styles.toggleText, account === key && styles.toggleTextOn]}>{key === "live" ? "Live" : "Demo"}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {!data ? (
+        <Text style={styles.meta}>Loading…</Text>
+      ) : (
+        <>
+          <Row label="This week" stats={data.week} />
+          <Row label="Since start" stats={data.sinceStart} />
+          <Text style={styles.meta}>
+            The honest test expects about {data.test.winRatePct}% wins and a profit factor of {data.test.profitFactor}. Judged after {data.minTrades} trades.
+          </Text>
+          <Text style={[styles.advice, { color: VERDICT_COLOR[data.verdict] }]}>{data.advice}</Text>
+        </>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { borderRadius: 12, borderWidth: 1, borderColor: DashboardColors.border, backgroundColor: DashboardColors.surface, padding: 14, gap: 6 },
-  title: { fontSize: 12, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", color: DashboardColors.textSecondary },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  toggle: { flexDirection: "row", borderRadius: 6, borderWidth: 1, borderColor: DashboardColors.border, padding: 2 },
+  toggleBtn: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 3 },
+  toggleOn: { backgroundColor: DashboardColors.border },
+  toggleText: { fontSize: 11, fontWeight: "700", color: DashboardColors.textMuted },
+  toggleTextOn: { color: DashboardColors.textPrimary },
+  title: { flexShrink: 1, fontSize: 12, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", color: DashboardColors.textSecondary },
   line: { fontSize: 14, color: DashboardColors.textSecondary },
   strong: { fontWeight: "700", color: DashboardColors.textPrimary },
   meta: { fontSize: 11, color: DashboardColors.textMuted },
