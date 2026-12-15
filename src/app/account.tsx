@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DashboardColors } from "@/constants/dashboardColors";
 import { useCustomer } from "@/lib/account/CustomerContext";
@@ -57,6 +57,7 @@ function SignedOut() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { serverUrl } = useSettings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,16 +96,31 @@ function SignedOut() {
           keyboardType="email-address"
           autoComplete="email"
         />
-        <TextInput
-          style={styles.input}
-          placeholder={mode === "signup" ? "Password (8+ characters)" : "Password"}
-          placeholderTextColor={DashboardColors.textMuted}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-        />
+        <View>
+          <TextInput
+            style={[styles.input, { paddingRight: 64 }]}
+            placeholder={mode === "signup" ? "Password (8+ characters)" : "Password"}
+            placeholderTextColor={DashboardColors.textMuted}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          />
+          <Pressable
+            onPress={() => setShowPassword(!showPassword)}
+            style={{ position: "absolute", right: 0, top: 0, bottom: 0, justifyContent: "center", paddingHorizontal: 14 }}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+          >
+            <Text style={styles.agreeLink}>{showPassword ? "Hide" : "Show"}</Text>
+          </Pressable>
+        </View>
+        {mode === "signin" && (
+          <Pressable onPress={() => void Linking.openURL(`${serverUrl}/account/reset-password`)}>
+            <Text style={styles.link}>Forgot password?</Text>
+          </Pressable>
+        )}
 
         {mode === "signup" && (
           <View style={styles.agreeRow}>
@@ -198,6 +214,23 @@ function SignedIn() {
         <Text style={styles.guideButtonText}>Setup guide: broker and MetaApi</Text>
       </Pressable>
 
+      {/* Copy trading (demo pilot and live copy) is set up on the website, where the account ids and tokens are entered. */}
+      <View style={styles.row2}>
+        <Pressable style={[styles.guideButton, { flex: 1 }]} onPress={() => void Linking.openURL(`${serverUrl}/account`)}>
+          <Text style={styles.guideButtonText}>Copy trading</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.guideButton, { flex: 1 }]}
+          onPress={() =>
+            void Share.share({
+              message: `Copy the Forex AI autopilot's London and Tokyo breakout trades. Create an account: ${serverUrl}/account/signup`,
+            })
+          }
+        >
+          <Text style={styles.guideButtonText}>Share</Text>
+        </Pressable>
+      </View>
+
       {paywall && (
         <View style={styles.card}>
           <Text style={styles.pair}>Subscription needed</Text>
@@ -287,6 +320,7 @@ function Level({ label, value, color }: { label: string; value: string; color?: 
 }
 
 const styles = StyleSheet.create({
+  row2: { flexDirection: "row", gap: 10 },
   safeArea: { flex: 1, backgroundColor: DashboardColors.background },
   form: { padding: 20, gap: 12 },
   content: { padding: 16, gap: 10 },

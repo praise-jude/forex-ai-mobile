@@ -14,6 +14,7 @@ import { usePolledResource } from "@/lib/api/usePolledResource";
 import { useIsFocused } from "expo-router";
 import { useMemo, useState } from "react";
 import {
+    Pressable,
     ScrollView,
     StyleSheet,
     Text,
@@ -819,21 +820,34 @@ function EntryRow({ entry }: { entry: JournalEntry }) {
   );
 }
 
+/** Live | Demo switch; the view is remounted per account so the two accounts' numbers never mix. */
 export function JournalPanel() {
+  const [account, setAccount] = useState<"live" | "demo">("live");
+  return <JournalView key={account} account={account} onAccount={setAccount} />;
+}
+
+function JournalView({ account, onAccount }: { account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
   const api = useApi();
   // Gated on tab focus (the Journal tab stays mounted under NativeTabs even while
   // another tab is active) and shares the "trade-journal" key with
   // ConfidenceCalibrationCard.tsx (Settings tab) -- see that component's own comment.
   const isFocused = useIsFocused();
   const { data } = usePolledResource(
-    "trade-journal",
-    () => api.get<JournalResponse>("/api/trade-journal"),
+    account === "live" ? "trade-journal" : "trade-journal:demo",
+    () => api.get<JournalResponse>(account === "live" ? "/api/trade-journal" : "/api/trade-journal?account=demo"),
     POLL_INTERVAL_MS,
     isFocused,
   );
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContent}>
+      <View style={styles.accountSwitch}>
+        {(["live", "demo"] as const).map((key) => (
+          <Pressable key={key} onPress={() => onAccount(key)} style={[styles.accountTab, account === key && styles.accountTabOn]} accessibilityRole="button" accessibilityState={{ selected: account === key }}>
+            <Text style={[styles.accountTabText, account === key && styles.accountTabTextOn]}>{key === "live" ? "Live" : "Demo"}</Text>
+          </Pressable>
+        ))}
+      </View>
       {data && <StatsSummary stats={data.stats} openCount={data.openCount} />}
       {data && <EquityCurveChart entries={data.entries} />}
       {data && <SignalFunnelSummary funnel={data.signalFunnel} />}
@@ -905,6 +919,11 @@ export function JournalPanel() {
 }
 
 const styles = StyleSheet.create({
+  accountSwitch: { flexDirection: "row", alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", padding: 2 },
+  accountTab: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 6 },
+  accountTabOn: { backgroundColor: "rgba(255,255,255,0.14)" },
+  accountTabText: { fontSize: 13, fontWeight: "700", color: DashboardColors.textMuted },
+  accountTabTextOn: { color: "#fff" },
   scrollContent: { padding: 16, gap: 16, paddingBottom: 100 },
   sectionHeading: {
     fontSize: 11,
