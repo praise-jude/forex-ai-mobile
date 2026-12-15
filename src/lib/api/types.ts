@@ -650,6 +650,8 @@ export interface JournalEntry {
   reason: JournalCloseReason;
   closedAt: number;
   context: JournalSignalContext | null;
+  /** The engine's plain name (London breakout, 4H breakout, SMC, Range, Trend, Manual), added by forex-ai's /api/trade-journal. */
+  engine?: string;
 }
 
 export interface PerformanceStats {

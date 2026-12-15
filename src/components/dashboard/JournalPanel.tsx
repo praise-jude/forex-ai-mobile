@@ -785,6 +785,7 @@ function EntryRow({ entry }: { entry: JournalEntry }) {
             {isLong ? "LONG" : "SHORT"}
           </Text>
           <Text style={styles.entryPair}>{entry.pair}</Text>
+          {entry.engine ? <Text style={styles.engineChip}>{entry.engine}</Text> : null}
           {entry.context?.setupQuality && (
             <Text style={styles.entryMuted}>
               Setup quality {entry.context.setupQuality.total}/100
@@ -823,18 +824,19 @@ function EntryRow({ entry }: { entry: JournalEntry }) {
 /** Live | Demo switch; the view is remounted per account so the two accounts' numbers never mix. */
 export function JournalPanel() {
   const [account, setAccount] = useState<"live" | "demo">("live");
-  return <JournalView key={account} account={account} onAccount={setAccount} />;
+  const [period, setPeriod] = useState<"30" | "all">("30");
+  return <JournalView key={`${account}:${period}`} account={account} onAccount={setAccount} period={period} onPeriod={setPeriod} />;
 }
 
-function JournalView({ account, onAccount }: { account: "live" | "demo"; onAccount: (a: "live" | "demo") => void }) {
+function JournalView({ account, onAccount, period, onPeriod }: { account: "live" | "demo"; onAccount: (a: "live" | "demo") => void; period: "30" | "all"; onPeriod: (p: "30" | "all") => void }) {
   const api = useApi();
   // Gated on tab focus (the Journal tab stays mounted under NativeTabs even while
   // another tab is active) and shares the "trade-journal" key with
   // ConfidenceCalibrationCard.tsx (Settings tab) -- see that component's own comment.
   const isFocused = useIsFocused();
   const { data } = usePolledResource(
-    account === "live" ? "trade-journal" : "trade-journal:demo",
-    () => api.get<JournalResponse>(account === "live" ? "/api/trade-journal" : "/api/trade-journal?account=demo"),
+    `trade-journal:${account}:${period}`,
+    () => api.get<JournalResponse>(`/api/trade-journal?account=${account}${period === "30" ? "&days=30" : ""}`),
     POLL_INTERVAL_MS,
     isFocused,
   );
@@ -845,6 +847,13 @@ function JournalView({ account, onAccount }: { account: "live" | "demo"; onAccou
         {(["live", "demo"] as const).map((key) => (
           <Pressable key={key} onPress={() => onAccount(key)} style={[styles.accountTab, account === key && styles.accountTabOn]} accessibilityRole="button" accessibilityState={{ selected: account === key }}>
             <Text style={[styles.accountTabText, account === key && styles.accountTabTextOn]}>{key === "live" ? "Live" : "Demo"}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.accountSwitch}>
+        {([["30", "Last 30 days"], ["all", "All time"]] as const).map(([key, label]) => (
+          <Pressable key={key} onPress={() => onPeriod(key)} style={[styles.accountTab, period === key && styles.accountTabOn]} accessibilityRole="button" accessibilityState={{ selected: period === key }}>
+            <Text style={[styles.accountTabText, period === key && styles.accountTabTextOn]}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -919,6 +928,7 @@ function JournalView({ account, onAccount }: { account: "live" | "demo"; onAccou
 }
 
 const styles = StyleSheet.create({
+  engineChip: { fontSize: 10, fontWeight: "700", color: DashboardColors.textSecondary, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, overflow: "hidden" },
   accountSwitch: { flexDirection: "row", alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", padding: 2 },
   accountTab: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 6 },
   accountTabOn: { backgroundColor: "rgba(255,255,255,0.14)" },
