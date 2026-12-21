@@ -786,6 +786,7 @@ function EntryRow({ entry }: { entry: JournalEntry }) {
           </Text>
           <Text style={styles.entryPair}>{entry.pair}</Text>
           {entry.engine ? <Text style={styles.engineChip}>{entry.engine}</Text> : null}
+          {typeof entry.quality === "number" ? <Text style={styles.entryMuted}>Quality {entry.quality}/100</Text> : null}
           {entry.context?.setupQuality && (
             <Text style={styles.entryMuted}>
               Setup quality {entry.context.setupQuality.total}/100
@@ -866,6 +867,9 @@ function JournalView({ account, onAccount, period, onPeriod }: { account: "live"
           breakdown={data.breakdownBySource}
           labelFor={(key) => SOURCE_LABEL[key] ?? key}
         />
+      )}
+      {data?.breakdownByQuality && (
+        <BreakdownTable title="Performance by trade-quality score (display only)" breakdown={data.breakdownByQuality} labelFor={(key) => key} />
       )}
       {data && (
         <BreakdownTable

@@ -652,6 +652,8 @@ export interface JournalEntry {
   context: JournalSignalContext | null;
   /** The engine's plain name (London breakout, 4H breakout, SMC, Range, Trend, Manual), added by forex-ai's /api/trade-journal. */
   engine?: string;
+  /** Trade-quality score 0-100 (display only), null when the signal context was not saved. */
+  quality?: number | null;
 }
 
 export interface PerformanceStats {
@@ -729,6 +731,8 @@ export interface JournalResponse {
   /** "Is the SMC engine or the mean-reversion range engine actually the one making
    * money" -- NOT SMC-only, unlike breakdownByRegime above. */
   breakdownBySource: Record<string, PerformanceStats>;
+  /** Results by trade-quality band (display only). Optional for older servers. */
+  breakdownByQuality?: Record<string, PerformanceStats>;
   breakdownByConfluence: ConfluenceBreakdownBucket[];
   slippage: SlippageStats;
   slippageByPair: Record<string, SlippageStats>;
