@@ -23,6 +23,7 @@ import { DemoShadowControl } from "@/components/dashboard/DemoShadowControl";
 import { GrowthLadderControl } from "@/components/dashboard/GrowthLadderControl";
 import { LondonStopControl } from "@/components/dashboard/LondonStopControl";
 import { EngineSwitchControl } from "@/components/dashboard/EngineSwitchControl";
+import { ProtectionControl } from "@/components/dashboard/ProtectionControl";
 import { ParityCard } from "@/components/dashboard/ParityCard";
 import { HowToUseButton } from "@/components/dashboard/HowToUseButton";
 import { ProfitGuardControl } from "@/components/dashboard/ProfitGuardControl";
@@ -273,6 +274,8 @@ function TradingControlsSection() {
       <EngineSwitchControl engine="mean_reversion" />
       <View style={styles.controlsDivider} />
       <EngineSwitchControl engine="trend_continuation" />
+      <ProtectionControl protection="one_per_pair" />
+      <ProtectionControl protection="weekly_limit" />
       <View style={styles.controlsDivider} />
       <DemoShadowControl />
       <View style={styles.controlsDivider} />
