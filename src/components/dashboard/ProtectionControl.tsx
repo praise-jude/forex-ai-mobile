@@ -3,17 +3,18 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useApi } from "@/lib/api/client";
 import { DashboardColors } from "@/constants/dashboardColors";
 
-type Protection = "one_per_pair" | "weekly_limit";
+type Protection = "one_per_pair" | "weekly_limit" | "failed_breakout_cooldown";
 interface State {
   demo: boolean;
   live: boolean;
 }
 type Response = { protections: Record<Protection, State> };
 
-const LABEL: Record<Protection, string> = { one_per_pair: "One trade per pair", weekly_limit: "Weekly loss limit" };
+const LABEL: Record<Protection, string> = { one_per_pair: "One trade per pair", weekly_limit: "Weekly loss limit", failed_breakout_cooldown: "Failed-trade cooldown" };
 const HELP: Record<Protection, string> = {
   one_per_pair: "No new autopilot trade on a pair while another autopilot trade on that pair is still open. Stops London, 4H and SMC stacking on the same pair.",
   weekly_limit: "No new trades for the rest of the week once the week's loss reaches 5% of the equity the week started with. Trading starts again on Monday.",
+  failed_breakout_cooldown: "After a trade on a pair is stopped out, no new trade on that same pair for 4 hours. Stops the engines re-entering the same failed move.",
 };
 
 /**

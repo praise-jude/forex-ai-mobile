@@ -276,6 +276,7 @@ function TradingControlsSection() {
       <EngineSwitchControl engine="trend_continuation" />
       <ProtectionControl protection="one_per_pair" />
       <ProtectionControl protection="weekly_limit" />
+      <ProtectionControl protection="failed_breakout_cooldown" />
       <View style={styles.controlsDivider} />
       <DemoShadowControl />
       <View style={styles.controlsDivider} />

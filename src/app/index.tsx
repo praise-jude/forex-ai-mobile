@@ -51,6 +51,7 @@ import { ManualTradeCheck, type ManualTradePrefill } from "@/components/dashboar
 import { ManualIdeasPanel } from "@/components/dashboard/ManualIdeasPanel";
 import { HandsOffGate } from "@/components/dashboard/HandsOffLock";
 import { LondonRangeCard } from "@/components/dashboard/LondonRangeCard";
+import { StrategyHealthCard } from "@/components/dashboard/StrategyHealthCard";
 import { Breakout4hScorecardCard, EngineScorecardCard, LondonScorecardCard } from "@/components/dashboard/LondonScorecardCard";
 import { MarketTypeCard } from "@/components/dashboard/MarketTypeCard";
 import type { ManualPlan } from "@/lib/market/manualPlan";
@@ -565,6 +566,8 @@ export default function DashboardScreen() {
         <EngineScorecardCard engine="mean_reversion" name="Range" />
 
         <EngineScorecardCard engine="trend_continuation" name="Trend" />
+
+        <StrategyHealthCard />
 
         {smcOn && <ClosestToFiringPanel predictions={flatPredictions} />}
 
