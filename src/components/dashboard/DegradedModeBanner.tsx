@@ -15,6 +15,8 @@ const STALE_AFTER_MS = 90_000;
  * so the warning never shows while the markets are shut). */
 function isWeekendClosed(nowMs: number): boolean {
   const d = new Date(nowMs);
+  // Christmas Day and New Year's Day: brokers quote thinly or not at all, which is not a broken connection.
+  if ((d.getUTCMonth() === 11 && d.getUTCDate() === 25) || (d.getUTCMonth() === 0 && d.getUTCDate() === 1)) return true;
   const day = d.getUTCDay();
   const hours = d.getUTCHours() + d.getUTCMinutes() / 60;
   return day === 6 || (day === 5 && hours >= 21) || (day === 0 && hours < 22.5);
