@@ -766,7 +766,15 @@ function ConfluenceBreakdownTable({
   );
 }
 
-function EntryRow({ entry }: { entry: JournalEntry }) {
+/** Typical dollars risked per trade (median); a trade under half of it is shown as "small size". Mirrors forex-ai's lib/market/sizeUsed.ts. */
+function typicalRiskDollars(entries: { riskDollars: number | null }[]): number | null {
+  const values = entries.map((e) => e.riskDollars).filter((v): v is number => v !== null && v > 0).sort((a, b) => a - b);
+  if (values.length === 0) return null;
+  const mid = Math.floor(values.length / 2);
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+}
+
+function EntryRow({ entry, typicalRisk }: { entry: JournalEntry; typicalRisk: number | null }) {
   const isLong = entry.direction === "long";
   const inProfit = entry.profit >= 0;
 
@@ -786,6 +794,13 @@ function EntryRow({ entry }: { entry: JournalEntry }) {
           </Text>
           <Text style={styles.entryPair}>{entry.pair}</Text>
           {entry.engine ? <Text style={styles.engineChip}>{entry.engine}</Text> : null}
+          {entry.riskDollars !== null ? (
+            typicalRisk !== null && entry.riskDollars < typicalRisk * 0.5 ? (
+              <Text style={[styles.engineChip, { color: DashboardColors.amber }]}>Small size · Risked ${entry.riskDollars.toFixed(0)}</Text>
+            ) : (
+              <Text style={styles.entryMuted}>Risked ${entry.riskDollars.toFixed(0)}</Text>
+            )
+          ) : null}
           {typeof entry.quality === "number" ? <Text style={styles.entryMuted}>Quality {entry.quality}/100</Text> : null}
           {entry.context?.setupQuality && (
             <Text style={styles.entryMuted}>
@@ -922,7 +937,7 @@ function JournalView({ account, onAccount, period, onPeriod }: { account: "live"
         ) : (
           <View style={styles.entryList}>
             {data.entries.map((entry) => (
-              <EntryRow key={entry.id} entry={entry} />
+              <EntryRow key={entry.id} entry={entry} typicalRisk={typicalRiskDollars(data.entries)} />
             ))}
           </View>
         )}
